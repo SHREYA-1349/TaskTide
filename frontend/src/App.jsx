@@ -6,6 +6,7 @@ import DashboardLayout from './layouts/DashboardLayout';
 import Dashboard from './pages/Dashboard';
 import MyTasks from './pages/MyTasks';
 import Calendar from './pages/Calendar';
+import Projects from './pages/Projects';
 
 function PlaceholderPage({ title }) {
   return (
@@ -25,7 +26,7 @@ function App() {
             <Route path="/tasks" element={<MyTasks />} />
             <Route path="/timetable" element={<PlaceholderPage title="Timetable" />} />
             <Route path="/calendar" element={<Calendar />} />
-            <Route path="/projects" element={<PlaceholderPage title="Projects" />} />
+            <Route path="/projects" element={<Projects />} />
             <Route path="/teams" element={<PlaceholderPage title="Teams" />} />
             <Route path="/goals" element={<PlaceholderPage title="Goals & Habits" />} />
             <Route path="/habits" element={<PlaceholderPage title="Habits" />} />
