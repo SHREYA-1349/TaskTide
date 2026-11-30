@@ -1,5 +1,5 @@
 
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import './App.css';
 
 import DashboardLayout from './layouts/DashboardLayout';
@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard';
 import MyTasks from './pages/MyTasks';
 import Calendar from './pages/Calendar';
 import Projects from './pages/Projects';
+import GoalsHabits from './pages/GoalsHabits';
 
 function PlaceholderPage({ title }) {
   return (
@@ -28,8 +29,8 @@ function App() {
             <Route path="/calendar" element={<Calendar />} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/teams" element={<PlaceholderPage title="Teams" />} />
-            <Route path="/goals" element={<PlaceholderPage title="Goals & Habits" />} />
-            <Route path="/habits" element={<PlaceholderPage title="Habits" />} />
+            <Route path="/goals" element={<GoalsHabits />} />
+            <Route path="/habits" element={<Navigate to="/goals" replace />} />
             <Route path="/analytics" element={<PlaceholderPage title="Analytics" />} />
             <Route path="/achievements" element={<PlaceholderPage title="Achievements" />} />
             <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
