@@ -2,6 +2,10 @@
 package com.tasktide.backend.task;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -14,15 +18,22 @@ public class Task {
     private Long id;
 
     @Column(nullable = false, length = 150)
+    @NotBlank(message = "Title is required")
+    @Size(max = 150, message = "Title must be 150 characters or fewer")
     private String title;
 
     @Column(length = 1000)
+    @Size(max = 1000, message = "Description must be 1000 characters or fewer")
     private String description;
 
     private LocalDate dueDate;
 
+    @NotNull(message = "Priority is required")
+    @Pattern(regexp = "LOW|MEDIUM|HIGH", message = "Priority must be LOW, MEDIUM, or HIGH")
     private String priority = "MEDIUM";
 
+    @NotNull(message = "Status is required")
+    @Pattern(regexp = "TODO|IN_PROGRESS|COMPLETED", message = "Status must be TODO, IN_PROGRESS, or COMPLETED")
     private String status = "TODO";
 
     private LocalDateTime createdAt;

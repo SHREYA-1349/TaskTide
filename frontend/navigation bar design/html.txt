@@ -1,0 +1,166 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_blank" name="shell-type"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"surface-variant":"#e0e3df","surface-container-highest":"#e0e3df","primary-fixed":"#afedf3","on-secondary-fixed-variant":"#304d36","error":"#ba1a1a","primary-container":"#3d7b80","secondary-fixed-dim":"#adcfb0","primary":"#206267","surface-tint":"#27676c","secondary":"#47654c","outline":"#6f7979","error-container":"#ffdad6","surface-container-high":"#e6e9e4","tertiary-container":"#527592","on-secondary-container":"#4b6a50","on-secondary-fixed":"#04210d","outline-variant":"#bfc8c9","tertiary-fixed-dim":"#a7cbeb","tertiary-fixed":"#cbe6ff","on-primary":"#ffffff","on-primary-fixed-variant":"#004f54","surface":"#f7faf5","surface-container-lowest":"#ffffff","on-tertiary-fixed-variant":"#254a65","on-error":"#ffffff","on-tertiary-fixed":"#001e31","tertiary":"#395c79","surface-dim":"#d8dbd6","on-surface-variant":"#3f4849","inverse-on-surface":"#eff2ed","on-surface":"#191c1a","on-primary-fixed":"#002022","background":"#f7faf5","surface-container":"#ecefea","secondary-fixed":"#c9ebcb","inverse-surface":"#2d312e","on-tertiary-container":"#f3f8ff","on-error-container":"#93000a","on-tertiary":"#ffffff","inverse-primary":"#93d1d6","on-background":"#191c1a","on-secondary":"#ffffff","primary-fixed-dim":"#93d1d6","secondary-container":"#c6e8c9","surface-bright":"#f7faf5","surface-container-low":"#f1f4f0","on-primary-container":"#e3fdff"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"margin-md":"1.5rem","space-xs":"0.25rem","gutter-lg":"1.5rem","space-2xl":"2rem","space-lg":"1rem","gutter":"1rem","space-md":"0.75rem","margin":"1rem","space-xl":"1.5rem","margin-lg":"2rem","space-sm":"0.5rem"},"fontFamily":{"headline-sm":["Inter"],"body-lg":["Inter"],"headline-md":["Inter"],"body-sm":["Inter"],"headline-xl":["Inter"],"headline-lg":["Inter"],"label-sm":["Inter"],"body-md":["Inter"],"code-sm":["Inter"],"label-md":["Inter"],"headline-xl-mobile":["Inter"]},"fontSize":{"headline-sm":["1.125rem",{"lineHeight":"1.5rem","letterSpacing":"-0.01em","fontWeight":"500"}],"body-lg":["1rem",{"lineHeight":"1.5rem","letterSpacing":"0em","fontWeight":"400"}],"headline-md":["1.25rem",{"lineHeight":"1.75rem","letterSpacing":"-0.015em","fontWeight":"600"}],"body-sm":["0.8125rem",{"lineHeight":"1.25rem","letterSpacing":"0.005em","fontWeight":"400"}],"headline-xl":["2.25rem",{"lineHeight":"2.75rem","letterSpacing":"-0.025em","fontWeight":"600"}],"headline-lg":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.02em","fontWeight":"600"}],"label-sm":["0.6875rem",{"lineHeight":"0.875rem","letterSpacing":"0.04em","fontWeight":"600"}],"body-md":["0.875rem",{"lineHeight":"1.375rem","letterSpacing":"0em","fontWeight":"400"}],"code-sm":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0em","fontWeight":"500"}],"label-md":["0.8125rem",{"lineHeight":"1.125rem","letterSpacing":"0.01em","fontWeight":"500"}],"headline-xl-mobile":["1.75rem",{"lineHeight":"2.25rem","letterSpacing":"-0.02em","fontWeight":"600"}]}}}};</script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"></head><body class="bg-surface font-body-md text-body-md text-on-surface"><main class="w-full min-h-screen bg-surface"><div class="flex flex-col w-full">
+<div class="w-full max-w-[1600px] mx-auto px-6 py-12 flex flex-col gap-16">
+<section class="flex flex-col gap-4">
+<div class="flex items-center justify-between px-1">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">01 / Primary Top Navigation Bar — Desktop Shell</span>
+<span class="font-code-sm text-code-sm text-outline">1600px Max · Editorial Utility</span>
+</div>
+<header class="w-full bg-surface-container-lowest shadow-sm rounded-xl py-2.5 flex items-center justify-between gap-4 px-6"><div class="flex items-center gap-3.5 shrink-0"><a class="flex items-center gap-2.5 group" href="#"><div class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shadow-sm"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M2 12c2-3 5-3 7 0s5 3 7 0 4-3 6 0"></path><path d="M2 17c2-3 5-3 7 0s5 3 7 0 4-3 6 0" opacity="0.6"></path><path d="M6 7h12" stroke-width="2.2"></path></svg></div><div class="flex items-center gap-1.5"><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Task Tide</span><span class="px-1.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm uppercase">PRO</span></div></a><div class="h-5 w-0.5 bg-surface-container-high rounded-full"></div><button class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors" type="button"><span class="w-2 h-2 rounded-full bg-secondary"></span><span class="font-label-md text-label-md text-on-surface truncate max-w-[150px]">Acme Product Studio</span><span class="material-symbols-outlined text-[18px] text-on-surface-variant">unfold_more</span></button></div><div class="flex-1 max-w-[340px] mx-4 hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors cursor-text"><span class="material-symbols-outlined text-[18px] text-outline">search</span><span class="font-body-sm text-body-sm text-outline truncate flex-1">Search tasks, goals, habits...</span><kbd class="px-1.5 py-0.5 rounded bg-surface-container-lowest text-on-surface-variant font-code-sm text-code-sm shadow-sm">⌘K</kbd></div><div class="flex items-center gap-3 shrink-0"><button class="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high font-label-md text-label-md transition-colors" type="button"><span class="material-symbols-outlined text-[18px] text-primary">auto_awesome</span><span class="whitespace-nowrap">Auto Schedule</span></button><button class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary font-label-md text-label-md shadow-sm transition-colors" type="button"><span class="material-symbols-outlined text-[18px]">add</span><span class="whitespace-nowrap">New Task</span></button><div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container"><span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">local_fire_department</span><span class="font-label-sm text-label-sm uppercase whitespace-nowrap">14 Day Streak</span></div><div class="flex items-center gap-0.5"><button aria-label="Notifications" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error"></span></button><button aria-label="Help" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">help</span></button></div><button class="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full bg-surface-container-low hover:bg-surface-container transition-colors" type="button"><img class="w-7 h-7 rounded-full object-cover" data-alt="Editorial portrait of Elena Vance, a poised product design lead in early 30s wearing a soft sage linen shirt, warm natural window lighting, clean cream paper background, Scandinavian minimalist photography style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD4fXPkLbTH6AORO_6DxkOSKh8ZY_yEhxJyqppGlGEXhnC82cNhbB0eQlliI5Rjnn4Jm0Q8C6iIyKbZLABzryo267pYR7eV96IpwkwcgB0KAF917Fz4pQ5ZGANo6HveDYZgTEJUjnaOeDFi6NclaWdehdikcMnCmf3iFZWd_bv2Km9BmCFhI9XcxP8QGl9j2amP2qMDt5SfAtKvlq4XpcBp9YuYL1oiUwysxiGicpWB"><span class="hidden 2xl:inline font-label-md text-label-md text-on-surface">Elena Vance</span></button></div></header>
+</section>
+<section class="flex flex-col gap-6 pt-4">
+<div class="flex items-center justify-between px-1">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">02 / Navigation Spine — Expanded (260px) &amp; Collapsed (64px) States</span>
+<span class="font-code-sm text-code-sm text-outline">Sidebar Rail Comparison</span>
+</div>
+<div class="flex flex-wrap items-start gap-12">
+<aside class="w-[260px] bg-surface-container-lowest shadow-sm rounded-xl p-3 flex flex-col justify-between gap-6">
+<div class="flex flex-col gap-4">
+<div class="flex items-center justify-between px-1 pt-1">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<path d="M2 12c2-3 5-3 7 0s5 3 7 0 4-3 6 0"></path>
+<path d="M6 7h12" stroke-width="2.2"></path>
+</svg>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface">Task Tide</span>
+<span class="px-1.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm uppercase">PRO</span>
+</div>
+<button aria-label="Collapse sidebar" class="p-1 rounded-lg text-outline hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">dock_to_right</span>
+</button>
+</div>
+<button class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors" type="button">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
+<span class="font-label-md text-label-md text-on-surface truncate">Acme Product Studio</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant shrink-0">unfold_more</span>
+</button>
+<nav class="flex flex-col gap-1" data-nav-group="sidebar">
+<button class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-surface-container text-primary font-label-md text-label-md transition-colors" data-nav-item="" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">home</span>
+<span>Home</span>
+</div>
+</button>
+<button class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors" data-nav-item="" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px]">check_box</span>
+<span>My Tasks</span>
+</div>
+<span class="px-1.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">12</span>
+</button>
+<button class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors" data-nav-item="" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px]">view_timeline</span>
+<span>Timetable</span>
+</div>
+<span class="px-1.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">Auto-Gen</span>
+</button>
+<button class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors" data-nav-item="" type="button">
+<span class="material-symbols-outlined text-[20px]">calendar_today</span>
+<span>Calendar</span>
+</button>
+<button class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors" data-nav-item="" type="button">
+<span class="material-symbols-outlined text-[20px]">folder_open</span>
+<span>Projects</span>
+</button>
+<button class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors" data-nav-item="" type="button">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>Teams</span>
+</button>
+<button class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors" data-nav-item="" type="button">
+<span class="material-symbols-outlined text-[20px]">track_changes</span>
+<span>Goals &amp; Habits</span>
+</button>
+<button class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors" data-nav-item="" type="button">
+<span class="material-symbols-outlined text-[20px]">bar_chart</span>
+<span>Analytics</span>
+</button>
+</nav>
+</div>
+<div class="flex flex-col gap-3 pt-2">
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-secondary-container text-on-secondary-container">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+<span class="font-label-sm text-label-sm uppercase">14 Day Streak</span>
+</div>
+<span class="font-code-sm text-code-sm">Active</span>
+</div>
+<div class="flex items-center gap-2.5 px-2 py-1.5 rounded-lg bg-surface-container-low">
+<img class="w-8 h-8 rounded-full object-cover shrink-0" data-alt="Editorial portrait of Elena Vance, a poised product design lead in her early 30s wearing a soft sage linen shirt, warm natural window lighting, clean cream paper background, Scandinavian minimalist photography style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCcZNEh-3DvEV0VwdjDYPeclkzt0nSfjyeMxbiNKyG8XUX94KhhWK81FhAc5xtAAegDzi-6VKgZKecsJJ6do5YGJFChhjMeHFMbAxis5N90jOmMxBW-KcJR4SuLw_TF8icL8dKyA_Pv1o55V3LNzRQRc_iSoidKWTBStQUPu_kajOP3DZW9woF71yRLpswrnpmPucJvFtRxnMO1H8hMMidCBxIGebU0-QWSrTR99fvD">
+<div class="flex flex-col min-w-0 flex-1">
+<span class="font-label-md text-label-md text-on-surface truncate">Elena Vance</span>
+<span class="font-body-sm text-body-sm text-outline truncate">Product Lead</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline">more_horiz</span>
+</div>
+</div>
+</aside>
+<aside class="w-[64px] bg-surface-container-lowest shadow-sm rounded-xl py-3 px-2 flex flex-col items-center justify-between gap-6">
+<div class="flex flex-col items-center gap-4 w-full">
+<div class="w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<path d="M2 12c2-3 5-3 7 0s5 3 7 0 4-3 6 0"></path>
+<path d="M6 7h12" stroke-width="2.2"></path>
+</svg>
+</div>
+<nav class="flex flex-col items-center gap-1.5 w-full">
+<button class="w-10 h-10 rounded-lg bg-surface-container text-primary flex items-center justify-center transition-colors" title="Home" type="button">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">home</span>
+</button>
+<button class="relative w-10 h-10 rounded-lg text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center transition-colors" title="My Tasks (12)" type="button">
+<span class="material-symbols-outlined text-[20px]">check_box</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary"></span>
+</button>
+<button class="w-10 h-10 rounded-lg text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center transition-colors" title="Timetable" type="button">
+<span class="material-symbols-outlined text-[20px]">view_timeline</span>
+</button>
+<button class="w-10 h-10 rounded-lg text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center transition-colors" title="Calendar" type="button">
+<span class="material-symbols-outlined text-[20px]">calendar_today</span>
+</button>
+<button class="w-10 h-10 rounded-lg text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center transition-colors" title="Projects" type="button">
+<span class="material-symbols-outlined text-[20px]">folder_open</span>
+</button>
+<button class="w-10 h-10 rounded-lg text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center transition-colors" title="Teams" type="button">
+<span class="material-symbols-outlined text-[20px]">group</span>
+</button>
+<button class="w-10 h-10 rounded-lg text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center transition-colors" title="Goals &amp; Habits" type="button">
+<span class="material-symbols-outlined text-[20px]">track_changes</span>
+</button>
+<button class="w-10 h-10 rounded-lg text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center transition-colors" title="Analytics" type="button">
+<span class="material-symbols-outlined text-[20px]">bar_chart</span>
+</button>
+</nav>
+</div>
+<div class="flex flex-col items-center gap-3">
+<button class="w-9 h-9 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center" title="14 Day Streak" type="button">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+</button>
+<img class="w-8 h-8 rounded-full object-cover" data-alt="Editorial portrait of Elena Vance, a poised product design lead in her early 30s wearing a soft sage linen shirt, warm natural window lighting, clean cream paper background, Scandinavian minimalist photography style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBmm0PfVmVgdAu0bLxmr20oXzg6fxQLQ9QyypDH3OAG-5znIC2nmw2W-wYVo8PFL_SwWnY3rYDaE-eamtj8aC58SDMYKB69Ia-vM9UMj1T89oGtQb1Y2OmdugmXj81s815yYMvt_E3eAXaHmt7YVKfFR6hywvLxDhMLrc6DbCZuIu6snfLd6XIqydAOZ1XzDK-3mQ3FLAtp3SbV7_xC5SM66cMPwI4kbRmJ6PN0DiqQ" title="Elena Vance">
+</div>
+</aside>
+</div>
+</section>
+</div>
+</div>
+<script>
+  document.querySelectorAll('[data-nav-group]').forEach(group => {
+    const items = group.querySelectorAll('[data-nav-item]');
+    items.forEach(item => {
+      item.addEventListener('click', () => {
+        items.forEach(el => {
+          el.classList.remove('bg-surface-container', 'text-primary');
+          el.classList.add('text-on-surface-variant', 'hover:bg-surface-container-low', 'hover:text-on-surface');
+        });
+        item.classList.remove('text-on-surface-variant', 'hover:bg-surface-container-low', 'hover:text-on-surface');
+        item.classList.add('bg-surface-container', 'text-primary');
+      });
+    });
+  });
+</script></main>
+
+</body></html>

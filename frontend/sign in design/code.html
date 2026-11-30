@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_blank" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-tertiary-fixed":"#001e31","error":"#ba1a1a","surface-bright":"#f7faf5","on-primary-container":"#e3fdff","outline":"#6f7979","surface-container-lowest":"#ffffff","surface-container-high":"#e6e9e4","on-tertiary-container":"#f3f8ff","tertiary":"#395c79","inverse-primary":"#93d1d6","background":"#f7faf5","primary":"#206267","on-surface":"#191c1a","secondary-container":"#c6e8c9","secondary-fixed":"#c9ebcb","on-secondary-container":"#4b6a50","on-tertiary":"#ffffff","primary-fixed-dim":"#93d1d6","tertiary-fixed":"#cbe6ff","surface-container":"#ecefea","tertiary-container":"#527592","secondary":"#47654c","surface":"#f7faf5","primary-fixed":"#afedf3","on-secondary-fixed":"#04210d","tertiary-fixed-dim":"#a7cbeb","on-primary-fixed":"#002022","primary-container":"#3d7b80","surface-tint":"#27676c","on-background":"#191c1a","outline-variant":"#bfc8c9","surface-variant":"#e0e3df","on-primary":"#ffffff","on-surface-variant":"#3f4849","error-container":"#ffdad6","surface-container-low":"#f1f4f0","secondary-fixed-dim":"#adcfb0","surface-dim":"#d8dbd6","on-secondary":"#ffffff","on-secondary-fixed-variant":"#304d36","on-primary-fixed-variant":"#004f54","inverse-on-surface":"#eff2ed","on-error-container":"#93000a","surface-container-highest":"#e0e3df","on-tertiary-fixed-variant":"#254a65","on-error":"#ffffff","inverse-surface":"#2d312e"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-sm":"0.5rem","margin-md":"1.5rem","margin-lg":"2rem","gutter-lg":"1.5rem","space-md":"0.75rem","space-xs":"0.25rem","space-xl":"1.5rem","gutter":"1rem","margin":"1rem","space-lg":"1rem","space-2xl":"2rem"},"fontFamily":{"code-sm":["Inter"],"headline-sm":["Inter"],"label-sm":["Inter"],"headline-xl":["Inter"],"body-lg":["Inter"],"headline-lg":["Inter"],"headline-xl-mobile":["Inter"],"body-sm":["Inter"],"headline-md":["Inter"],"body-md":["Inter"],"label-md":["Inter"]},"fontSize":{"code-sm":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0em","fontWeight":"500"}],"headline-sm":["1.125rem",{"lineHeight":"1.5rem","letterSpacing":"-0.01em","fontWeight":"500"}],"label-sm":["0.6875rem",{"lineHeight":"0.875rem","letterSpacing":"0.04em","fontWeight":"600"}],"headline-xl":["2.25rem",{"lineHeight":"2.75rem","letterSpacing":"-0.025em","fontWeight":"600"}],"body-lg":["1rem",{"lineHeight":"1.5rem","letterSpacing":"0em","fontWeight":"400"}],"headline-lg":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.02em","fontWeight":"600"}],"headline-xl-mobile":["1.75rem",{"lineHeight":"2.25rem","letterSpacing":"-0.02em","fontWeight":"600"}],"body-sm":["0.8125rem",{"lineHeight":"1.25rem","letterSpacing":"0.005em","fontWeight":"400"}],"headline-md":["1.25rem",{"lineHeight":"1.75rem","letterSpacing":"-0.015em","fontWeight":"600"}],"body-md":["0.875rem",{"lineHeight":"1.375rem","letterSpacing":"0em","fontWeight":"400"}],"label-md":["0.8125rem",{"lineHeight":"1.125rem","letterSpacing":"0.01em","fontWeight":"500"}]}}}}</script></head><body class="bg-surface/90 font-body-md text-on-surface min-h-screen flex flex-col justify-between selection:bg-secondary-container selection:text-on-secondary-container relative"><!-- STITCH_SHADER_START:ANIMATION_33 class="fixed inset-0 w-full h-full pointer-events-none -z-10" -->
+<div class="fixed inset-0 w-full h-full pointer-events-none -z-10" style="display:block;">
+<canvas id="shader-canvas-ANIMATION_33" style="display:block;width:100%;height:100%"></canvas>
+<script>
+(function() {
+  const canvas = document.getElementById('shader-canvas-ANIMATION_33');
+
+  // Sync the WebGL drawing-buffer size with the CSS-driven layout size.
+  // This fires on initial layout and whenever the element is resized.
+  function syncSize() {
+    const w = canvas.clientWidth  || 1280;
+    const h = canvas.clientHeight || 720;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width  = w;
+      canvas.height = h;
+    }
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(syncSize).observe(canvas);
+  }
+  syncSize();
+
+  const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+  if (!gl) return;
+  const vs = `attribute vec2 a_position;
+varying vec2 v_texCoord;
+void main() {
+  v_texCoord = a_position * 0.5 + 0.5;
+  gl_Position = vec4(a_position, 0.0, 1.0);
+}`;
+  const fs = `precision highp float;
+uniform float u_time;
+uniform vec2 u_resolution;
+uniform vec2 u_mouse;
+varying vec2 v_texCoord;
+
+// Simplex-inspired 2D noise helpers
+vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec3 permute(vec3 x) { return mod289(((x*34.0)+1.0)*x); }
+
+float snoise(vec2 v) {
+    const vec4 C = vec4(0.211324865405187,
+                        0.366025403784439,
+                       -0.577350269189626,
+                        0.024390243902439);
+    vec2 i  = floor(v + dot(v, C.yy) );
+    vec2 x0 = v -   i + dot(i, C.xx);
+    vec2 i1;
+    i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+    vec4 x12 = x0.xyxy + C.xxzz;
+    x12.xy -= i1;
+    i = mod289(i);
+    vec3 p = permute( permute( i.y + vec3(0.0, i1.y, 1.0 ))
+        + i.x + vec3(0.0, i1.x, 1.0 ));
+    vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
+    m = m*m ;
+    m = m*m ;
+    vec3 x = 2.0 * fract(p * C.www) - 1.0;
+    vec3 h = abs(x) - 0.5;
+    vec3 ox = floor(x + 0.5);
+    vec3 a0 = x - ox;
+    m *= 1.79284291400159 - 0.85373472095314 * ( a0*a0 + h*h );
+    vec3 g;
+    g.x  = a0.x  * x0.x  + h.x  * x0.y;
+    g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+    return 130.0 * dot(m, g);
+}
+
+void main() {
+    vec2 uv = gl_FragCoord.xy / u_resolution.xy;
+    float aspect = u_resolution.x / u_resolution.y;
+    vec2 p = uv;
+    p.x *= aspect;
+
+    // Interactive mouse distortion coordinates
+    vec2 mouseNorm = u_mouse / u_resolution.xy;
+    vec2 mouseP = mouseNorm;
+    mouseP.x *= aspect;
+
+    // Calculate distance and vector from mouse cursor
+    vec2 toMouse = p - mouseP;
+    float distMouse = length(toMouse);
+
+    // Mouse influence: ripple / displacement wave with smooth gaussian falloff
+    float mouseRadius = 0.45;
+    float mouseStrength = smoothstep(mouseRadius, 0.0, distMouse);
+    vec2 mouseDisp = normalize(toMouse + vec2(0.0001)) * mouseStrength * 0.12 * sin(distMouse * 18.0 - u_time * 2.5);
+
+    // Dynamic warped UV incorporating mouse interaction
+    vec2 warpedP = p + mouseDisp;
+
+    float t = u_time * 0.12;
+
+    // Gentle flowing noise coordinates
+    float n1 = snoise(warpedP * 1.5 + vec2(t * 0.3, t * 0.2));
+    float n2 = snoise(warpedP * 2.2 - vec2(t * 0.25, -t * 0.15) + vec2(n1 * 0.5));
+    float n3 = snoise(warpedP * 0.8 + vec2(-t * 0.1, t * 0.18) + vec2(n2 * 0.4));
+
+    // Warm Paper theme palette:
+    // Base surface: #f7faf5 -> rgb(0.968, 0.980, 0.961)
+    // Sage/Dim surface: #d8dbd6 -> rgb(0.847, 0.859, 0.839)
+    // Brand primary teal: #3d7b80 -> rgb(0.239, 0.482, 0.502)
+    // Soft mint/ocean tint: #9bc5c3 -> rgb(0.608, 0.772, 0.765)
+    // Warm cream tint: #eef2ec -> rgb(0.933, 0.949, 0.925)
+
+    vec3 cBase = vec3(0.968, 0.980, 0.961);
+    vec3 cSoftSage = vec3(0.898, 0.922, 0.890);
+    vec3 cTealTint = vec3(0.812, 0.894, 0.886);
+    vec3 cSubtleAccent = vec3(0.35, 0.58, 0.59);
+    vec3 cInteractiveGlow = vec3(0.239, 0.482, 0.502);
+
+    // Dynamic gradient mesh blend
+    float blend1 = smoothstep(-0.6, 0.8, n1);
+    float blend2 = smoothstep(-0.4, 0.9, n2);
+    float blend3 = smoothstep(-0.2, 1.0, n3);
+
+    vec3 col = mix(cBase, cSoftSage, blend1 * 0.65);
+    col = mix(col, cTealTint, blend2 * 0.45);
+    col = mix(col, cSubtleAccent, blend3 * 0.12);
+
+    // Subtle interactive light halo around cursor
+    float cursorGlow = smoothstep(0.35, 0.0, distMouse) * 0.12;
+    col = mix(col, cInteractiveGlow, cursorGlow);
+
+    // Undulating wave lines / mesh grid contour accent responding to mouse displacement
+    vec2 gridUV = uv + (mouseDisp / vec2(aspect, 1.0)) * 0.8;
+    float gridU = abs(sin((gridUV.x * 24.0 + n1 * 1.2 + t * 0.2) * 3.14159));
+    float gridV = abs(sin((gridUV.y * 18.0 + n2 * 1.2 - t * 0.15) * 3.14159));
+    float contour = smoothstep(0.96, 0.995, max(gridU, gridV));
+    col = mix(col, vec3(0.239, 0.482, 0.502), contour * (0.045 + mouseStrength * 0.05));
+
+    // Vignette to keep card focus high-contrast and calm
+    vec2 centerOffset = uv - vec2(0.5);
+    float dist = length(centerOffset);
+    float vignette = smoothstep(0.9, 0.15, dist);
+    col = mix(col * 0.98, col, vignette);
+
+    gl_FragColor = vec4(col, 1.0);
+}`;
+  function cs(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, cs(gl.VERTEX_SHADER, vs));
+  gl.attachShader(prog, cs(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const pos = gl.getAttribLocation(prog, 'a_position');
+  gl.enableVertexAttribArray(pos);
+  gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+  const uTime = gl.getUniformLocation(prog, 'u_time');
+  const uRes = gl.getUniformLocation(prog, 'u_resolution');
+  const uMouse = gl.getUniformLocation(prog, 'u_mouse');
+
+  // u_mouse is in pixel coordinates matching u_resolution (ShaderToy convention).
+  // Shaders that need normalized coords should use: u_mouse / u_resolution.
+  let mouse = { x: canvas.width / 2, y: canvas.height / 2 };
+  window.addEventListener('mousemove', (event) => {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width && rect.height) {
+      const nx = (event.clientX - rect.left) / rect.width;
+      const ny = 1.0 - (event.clientY - rect.top) / rect.height;
+      mouse.x = nx * canvas.width;
+      mouse.y = ny * canvas.height;
+    }
+  });
+
+  function render(t) {
+    if (typeof ResizeObserver === 'undefined') syncSize();
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    if (uTime) gl.uniform1f(uTime, t * 0.001);
+    if (uRes) gl.uniform2f(uRes, canvas.width, canvas.height);
+    if (uMouse) gl.uniform2f(uMouse, mouse.x, mouse.y);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    requestAnimationFrame(render);
+  }
+  render(0);
+})();
+</script>
+</div>
+<!-- STITCH_SHADER_END:ANIMATION_33 --><header class="fixed top-0 left-0 right-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(45,49,46,0.04)] border-b border-surface-container-high/40"><div class="h-16 w-full max-w-7xl mx-auto px-margin-lg flex items-center justify-between"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary shadow-sm"><span class="material-symbols-outlined text-[20px]">waves</span></div><span class="font-headline-sm text-headline-sm tracking-tight text-primary font-bold">Task Tide</span></div><div class="hidden sm:flex items-center gap-space-xs bg-surface-container-low/80 backdrop-blur-sm px-space-sm py-1 rounded-full shadow-[0_1px_2px_rgba(45,49,46,0.04)]"><span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span><span class="font-label-sm text-label-sm uppercase text-on-secondary-container tracking-wider">Tide Cloud Live</span></div></div><div class="flex items-center gap-space-md"><a class="flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant hover:text-on-surface px-space-sm py-1.5 rounded-lg hover:bg-surface-container-high transition-colors" data-path="help" href="#"><span class="material-symbols-outlined text-[18px]">help_outline</span><span class="hidden md:inline">Support</span></a><button aria-label="Toggle visual theme" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">routine</span></button></div></div></header><main class="w-full pt-16 flex-1 flex flex-col justify-center bg-transparent"><div class="flex flex-col w-full">
+<div class="w-full max-w-7xl mx-auto px-margin md:px-margin-lg py-space-xl lg:py-space-2xl">
+<div class="grid grid-cols-1 gap-gutter-lg items-center max-w-xl mx-auto">
+<!-- Left Column: Primary Auth Matrix -->
+<div class="flex flex-col justify-center w-full">
+<div class="bg-surface-container-lowest/95 backdrop-blur-md rounded-xl shadow-[0_4px_24px_rgba(45,49,46,0.06)] p-space-xl md:p-space-2xl relative overflow-hidden border border-surface-container-high/60">
+<!-- Subtle Editorial Top Strip / Accent Pill Row -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pb-space-lg mb-space-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-lg bg-primary-container flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[22px]">waves</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-primary font-bold tracking-tight leading-none">Task Tide</span>
+<span class="font-code-sm text-code-sm text-on-surface-variant uppercase tracking-wider mt-0.5">Automated Timetable Engine</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="bg-surface-container-high px-space-sm py-1 rounded-full font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">v3.12 Enterprise</span>
+<span class="bg-secondary-container text-on-secondary-container px-space-sm py-1 rounded-full font-label-sm text-label-sm uppercase tracking-wider font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                Circadian Core
+              </span>
+</div>
+</div>
+<!-- Headline & Context -->
+<div class="space-y-space-xs mb-space-xl">
+<h1 class="font-headline-xl text-headline-xl text-on-surface tracking-tight font-semibold">Welcome back to Task Tide</h1>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              Sign in to harmonize your circadian schedule, sprint velocity matrices, and squad timetable solver.
+            </p>
+</div>
+<!-- Quick Identity SSO Row -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md mb-space-lg">
+<button class="group flex items-center justify-center gap-space-sm h-11 px-space-md rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md transition-all duration-150 shadow-[0_1px_2px_rgba(45,49,46,0.04)]" type="button">
+<svg class="w-4 h-4 shrink-0" viewbox="0 0 24 24">
+<path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path>
+<path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path>
+<path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"></path>
+<path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"></path>
+</svg>
+<span>Google Workspace</span>
+</button>
+<button class="group flex items-center justify-center gap-space-sm h-11 px-space-md rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md transition-all duration-150 shadow-[0_1px_2px_rgba(45,49,46,0.04)]" type="button">
+<svg class="w-4 h-4 shrink-0 fill-on-surface" viewbox="0 0 24 24">
+<path clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" fill-rule="evenodd"></path>
+</svg>
+<span>GitHub Enterprise</span>
+</button>
+</div>
+<!-- Calibrated Text Divider -->
+<div class="relative flex items-center justify-center my-space-lg">
+<div class="w-full h-px bg-surface-container-high"></div>
+<span class="absolute bg-surface-container-lowest px-space-md font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">or authenticate with credentials</span>
+</div>
+<!-- Credentials Form -->
+<form class="space-y-space-md" id="auth-form" onsubmit="event.preventDefault();">
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<label class="font-label-md text-label-md text-on-surface font-medium" for="work-email">Work Email Address</label>
+<span class="font-code-sm text-code-sm text-primary">SAML / OIDC Ready</span>
+</div>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-[20px] pointer-events-none">alternate_email</span>
+<input class="w-full h-11 pl-10 pr-space-md rounded-lg bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md transition-all duration-150 outline-none focus:shadow-[0_0_0_2px_rgba(32,98,103,0.2)]" id="work-email" placeholder="name@company.com" required="" type="email" value="elena.vance@acmeproduct.io"/>
+</div>
+</div>
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<label class="font-label-md text-label-md text-on-surface font-medium" for="password">Master Password</label>
+<a class="font-label-md text-label-md text-primary hover:text-primary-container transition-colors" href="#">Forgot password?</a>
+</div>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-[20px] pointer-events-none">lock_open</span>
+<input class="w-full h-11 pl-10 pr-10 rounded-lg bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md transition-all duration-150 outline-none focus:shadow-[0_0_0_2px_rgba(32,98,103,0.2)]" id="password" placeholder="Enter your security token" required="" type="password" value="••••••••••••••••"/>
+<button aria-label="Toggle password visibility" class="absolute right-3 text-on-surface-variant hover:text-on-surface transition-colors p-1" id="toggle-pwd-btn" type="button">
+<span class="material-symbols-outlined text-[18px]" id="pwd-icon">visibility</span>
+</button>
+</div>
+</div>
+<!-- Session Controls & Hardware Key -->
+<div class="pt-space-xs pb-space-xs space-y-space-xs">
+<label class="flex items-start gap-space-sm cursor-pointer select-none">
+<input checked="" class="mt-0.5 w-4 h-4 rounded text-primary focus:ring-0 focus:ring-offset-0 accent-primary cursor-pointer" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-medium">Keep active 30-day session</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Zero-knowledge local biometric key derivation enabled</span>
+</div>
+</label>
+</div>
+<!-- FIDO2 / Passkey Quick Strip -->
+<div class="bg-surface-container-low p-space-sm rounded-lg flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-xs text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-tertiary">key</span>
+<span class="font-label-sm text-label-sm">FIDO2 / WebAuthn Hardware Passkey detected</span>
+</div>
+<button class="font-label-sm text-label-sm font-semibold text-primary hover:text-primary-container px-space-sm py-1 rounded bg-surface-container-lowest transition-colors" type="button">
+                Touch Key
+              </button>
+</div>
+<!-- Submit CTA -->
+<div class="pt-space-sm">
+<button class="w-full h-12 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-headline-sm text-headline-sm font-semibold flex items-center justify-center gap-space-sm transition-all duration-200 shadow-md hover:shadow-lg active:scale-[0.99]" id="submit-auth" type="submit">
+<span>Sign In to Workspace</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</form>
+<!-- Security Footnote Badge Bar -->
+<div class="mt-space-xl pt-space-md border-t border-surface-container-high/60 flex flex-wrap items-center justify-between gap-y-space-xs text-on-surface-variant font-code-sm text-code-sm">
+<div class="flex items-center gap-space-sm">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-secondary">verified_user</span>
+                SOC2 Type II
+              </span>
+<span>•</span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-tertiary">lock</span>
+                256-bit E2EE Sync
+              </span>
+</div>
+<span class="text-on-surface-variant/80">Client Region: us-east-4</span>
+</div>
+<!-- Invitation Switcher -->
+<div class="mt-space-lg text-center font-body-sm text-body-sm text-on-surface-variant">
+<span>New to this squad? </span>
+<a class="font-label-md text-label-md text-primary font-semibold hover:underline" href="#">Request squad invite</a>
+<span class="mx-1">or</span>
+<a class="font-label-md text-label-md text-tertiary font-semibold hover:underline" href="#">Start 14-day Pro trial</a>
+</div>
+</div>
+</div>
+<!-- Right Column: Algorithmic Preview & Live Intelligence -->
+</div>
+</div>
+</div>
+<script>
+  (function initAuthInteractivity() {
+    const pwdInput = document.getElementById('password');
+    const toggleBtn = document.getElementById('toggle-pwd-btn');
+    const pwdIcon = document.getElementById('pwd-icon');
+    const submitBtn = document.getElementById('submit-auth');
+
+    if (toggleBtn && pwdInput && pwdIcon) {
+      toggleBtn.addEventListener('click', function() {
+        const isPassword = pwdInput.type === 'password';
+        pwdInput.type = isPassword ? 'text' : 'password';
+        pwdIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+      });
+    }
+
+    if (submitBtn) {
+      submitBtn.addEventListener('click', function() {
+        const originalContent = submitBtn.innerHTML;
+        submitBtn.innerHTML = `
+          <span class="inline-block w-4 h-4 border-2 border-on-primary border-t-transparent rounded-full animate-spin"></span>
+          <span>Deriving Session Key...</span>
+        `;
+        submitBtn.disabled = true;
+
+        setTimeout(() => {
+          submitBtn.innerHTML = `
+            <span class="material-symbols-outlined text-[20px]">check_circle</span>
+            <span>Authenticated</span>
+          `;
+          submitBtn.classList.remove('bg-primary');
+          submitBtn.classList.add('bg-secondary');
+          
+          setTimeout(() => {
+            submitBtn.innerHTML = originalContent;
+            submitBtn.classList.remove('bg-secondary');
+            submitBtn.classList.add('bg-primary');
+            submitBtn.disabled = false;
+          }, 1800);
+        }, 800);
+      });
+    }
+  })();
+</script></main><footer class="w-full bg-surface-container-low/80 backdrop-blur-md py-space-lg shadow-[0_-1px_6px_rgba(45,49,46,0.02)] border-t border-surface-container-high/40"><div class="max-w-7xl mx-auto px-margin-lg flex flex-col sm:flex-row items-center justify-between gap-space-sm"><p class="font-body-sm text-body-sm text-on-surface-variant">© 2024 Task Tide. Designed for calm cognitive throughput.</p><div class="flex items-center gap-space-lg font-label-md text-label-md text-on-surface-variant"><a class="hover:text-on-surface transition-colors" data-path="security-compliance" href="#">Privacy &amp; Security</a><a class="hover:text-on-surface transition-colors" data-path="system-status" href="#">Architecture Status</a></div></div></footer></body></html>
