@@ -3,6 +3,11 @@ package com.tasktide.backend.controller;
 import com.tasktide.backend.service.TaskNotFoundException;
 import com.tasktide.backend.service.ProjectNotFoundException;
 import com.tasktide.backend.service.ProjectTaskNotFoundException;
+import com.tasktide.backend.service.GoalNotFoundException;
+import com.tasktide.backend.service.KeyResultNotFoundException;
+import com.tasktide.backend.service.HabitNotFoundException;
+import com.tasktide.backend.service.HabitCompletionNotFoundException;
+import com.tasktide.backend.service.DuplicateHabitCompletionException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -24,6 +29,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler({ProjectNotFoundException.class, ProjectTaskNotFoundException.class})
     public ResponseEntity<Map<String, Object>> handleProjectNotFound(RuntimeException exception) {
         return errorResponse(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler({GoalNotFoundException.class, KeyResultNotFoundException.class, HabitNotFoundException.class, HabitCompletionNotFoundException.class})
+    public ResponseEntity<Map<String, Object>> handleGoalOrHabitNotFound(RuntimeException exception) {
+        return errorResponse(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler(DuplicateHabitCompletionException.class)
+    public ResponseEntity<Map<String, Object>> handleDuplicateHabitCompletion(DuplicateHabitCompletionException exception) {
+        return errorResponse(HttpStatus.CONFLICT, exception.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
