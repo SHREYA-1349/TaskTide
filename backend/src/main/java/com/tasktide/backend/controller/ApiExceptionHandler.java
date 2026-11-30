@@ -1,6 +1,8 @@
 package com.tasktide.backend.controller;
 
 import com.tasktide.backend.service.TaskNotFoundException;
+import com.tasktide.backend.service.ProjectNotFoundException;
+import com.tasktide.backend.service.ProjectTaskNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -16,6 +18,11 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(TaskNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleTaskNotFound(TaskNotFoundException exception) {
+        return errorResponse(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler({ProjectNotFoundException.class, ProjectTaskNotFoundException.class})
+    public ResponseEntity<Map<String, Object>> handleProjectNotFound(RuntimeException exception) {
         return errorResponse(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
