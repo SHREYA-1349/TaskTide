@@ -13,6 +13,7 @@ import GoalsHabits from './pages/GoalsHabits';
 import Timetable from './pages/Timetable';
 import SignIn from './pages/SignIn';
 import CreateAccount from './pages/CreateAccount';
+import Teams from './pages/Teams';
 
 function RequireAuth({ children }) {
   const { user, loading } = useAuth();
@@ -50,7 +51,7 @@ function App() {
             <Route path="/timetable" element={<Timetable />} />
             <Route path="/calendar" element={<Calendar />} />
             <Route path="/projects" element={<Projects />} />
-            <Route path="/teams" element={<PlaceholderPage title="Teams" />} />
+            <Route path="/teams" element={<Teams />} />
             <Route path="/goals" element={<GoalsHabits />} />
             <Route path="/habits" element={<Navigate to="/goals" replace />} />
             <Route path="/analytics" element={<PlaceholderPage title="Analytics" />} />

@@ -8,6 +8,9 @@ import com.tasktide.backend.service.KeyResultNotFoundException;
 import com.tasktide.backend.service.HabitNotFoundException;
 import com.tasktide.backend.service.HabitCompletionNotFoundException;
 import com.tasktide.backend.service.DuplicateHabitCompletionException;
+import com.tasktide.backend.service.TeamConflictException;
+import com.tasktide.backend.service.TeamNotFoundException;
+import com.tasktide.backend.service.TeamPermissionException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -40,6 +43,21 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DuplicateHabitCompletionException.class)
     public ResponseEntity<Map<String, Object>> handleDuplicateHabitCompletion(DuplicateHabitCompletionException exception) {
         return errorResponse(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(TeamNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleTeamNotFound(TeamNotFoundException exception) {
+        return errorResponse(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler(TeamConflictException.class)
+    public ResponseEntity<Map<String, Object>> handleTeamConflict(TeamConflictException exception) {
+        return errorResponse(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(TeamPermissionException.class)
+    public ResponseEntity<Map<String, Object>> handleTeamPermission(TeamPermissionException exception) {
+        return errorResponse(HttpStatus.FORBIDDEN, exception.getMessage());
     }
 
     @ExceptionHandler(AuthenticationException.class)
