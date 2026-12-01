@@ -1,0 +1,61 @@
+.timetable-page { display: flex; flex-direction: column; gap: 20px; color: #191c1a; }
+.tt-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+.tt-heading-actions { display: flex; align-items: center; gap: 10px; }
+.tt-generate-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 14px; color: #fff; background: #206267; border: 0; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.tt-generate-button:hover:not(:disabled) { background: #174c50; }
+.tt-generate-button:disabled { cursor: wait; opacity: .65; }
+.tt-eyebrow { margin: 0 0 7px; color: #47654c; font-size: 11px; font-weight: 700; letter-spacing: .1em; }
+.tt-heading h1 { margin: 0; font-size: clamp(27px, 3vw, 36px); line-height: 1.15; letter-spacing: -.03em; }
+.tt-heading p:not(.tt-eyebrow) { margin: 8px 0 0; color: #59615c; font-size: 14px; }
+.tt-date-picker { display: flex; align-items: center; gap: 9px; padding: 9px 12px; background: #fff; border: 1px solid #dfe4dd; border-radius: 8px; color: #47654c; }
+.tt-date-picker input { border: 0; color: #242a26; background: transparent; font: inherit; }
+.tt-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tt-summary > div { display: flex; flex-direction: column; gap: 8px; padding: 17px 19px; background: #fff; border: 1px solid #e3e7e1; border-radius: 10px; }
+.tt-summary span { color: #626a64; font-size: 13px; }
+.tt-summary strong { font-size: 23px; letter-spacing: -.02em; }
+.tt-workspace { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+.tt-timeline-card, .tt-task-card { min-width: 0; padding: 20px; background: #fff; border: 1px solid #e3e7e1; border-radius: 12px; }
+.tt-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.tt-card-heading h2 { margin: 0; font-size: 17px; }
+.tt-card-heading p { margin: 5px 0 0; color: #68706a; font-size: 12px; line-height: 1.5; }
+.tt-not-generated { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; color: #526777; background: #eef3f5; border-radius: 99px; font-size: 11px; white-space: nowrap; }
+.tt-schedule-status { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; color: #36583b; background: #e8efe9; border-radius: 99px; font-size: 11px; white-space: nowrap; }
+.tt-empty-schedule { display: flex; flex-direction: column; align-items: center; padding: 62px 24px 52px; text-align: center; }
+.tt-empty-icon { display: grid; width: 46px; height: 46px; place-items: center; color: #206267; background: #e8f2f1; border-radius: 50%; }
+.tt-empty-schedule h3 { margin: 16px 0 7px; font-size: 17px; }
+.tt-empty-schedule p { max-width: 420px; margin: 0; color: #68706a; font-size: 13px; line-height: 1.6; }
+.tt-primary-link, .tt-secondary-link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font-size: 13px; font-weight: 600; }
+.tt-primary-link { margin-top: 18px; padding: 10px 14px; color: #fff; background: #206267; border-radius: 7px; }
+.tt-primary-link:hover { background: #174c50; }
+.tt-time-ruler { display: flex; justify-content: space-between; padding: 12px 2px 0; border-top: 1px solid #e8ece7; color: #778079; font-size: 11px; font-variant-numeric: tabular-nums; }
+.tt-schedule-entries { display: flex; flex-direction: column; gap: 9px; padding: 20px 0; }
+.tt-schedule-entry { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: stretch; min-height: 62px; }
+.tt-schedule-entry time { display: flex; flex-direction: column; gap: 4px; padding-top: 9px; color: #59645c; font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; }
+.tt-schedule-entry > div { display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 10px 13px; background: #eef3f4; border-left: 3px solid #6588a6; border-radius: 7px; }
+.tt-schedule-entry strong { overflow-wrap: anywhere; font-size: 13px; font-weight: 600; }
+.tt-schedule-entry > div span { color: #5f6963; font-size: 11px; }
+.tt-entry-break > div { background: #f2f5ef; border-left-color: #8aa88d; }
+.tt-unscheduled { margin-top: 15px; padding-top: 14px; border-top: 1px solid #edf0eb; }
+.tt-unscheduled h3 { margin: 0 0 8px; color: #8a4e38; font-size: 13px; }
+.tt-unscheduled ul { display: flex; flex-direction: column; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.tt-unscheduled li { display: flex; flex-direction: column; gap: 3px; font-size: 11px; }
+.tt-unscheduled li strong { color: #3b413c; font-weight: 600; }
+.tt-unscheduled li span { color: #727a74; }
+.tt-icon-button { display: grid; width: 32px; height: 32px; place-items: center; color: #52615a; background: #f7f9f6; border: 1px solid #e3e7e1; border-radius: 7px; cursor: pointer; }
+.tt-task-list { display: flex; flex-direction: column; gap: 0; margin: 15px 0 0; padding: 0; list-style: none; }
+.tt-task-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 10px; align-items: center; padding: 13px 0; border-top: 1px solid #edf0eb; }
+.tt-task-copy { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
+.tt-task-copy strong { overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.tt-task-copy span { color: #747c76; font-size: 11px; }
+.tt-priority { grid-column: 2; grid-row: 1; padding: 4px 8px; border-radius: 99px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+.tt-priority-high { color: #8a4e38; background: #fdf0eb; }
+.tt-priority-medium { color: #3d5d78; background: #ebf1f6; }
+.tt-priority-low { color: #47654c; background: #e8efe9; }
+.tt-duration { grid-column: 1 / -1; color: #48534b; font-size: 11px; font-variant-numeric: tabular-nums; }
+.tt-list-message { padding: 22px 8px; color: #68706a; font-size: 13px; text-align: center; }
+.tt-secondary-link { margin-top: 8px; color: #206267; }
+.tt-generator-note { margin: 15px 0 0; padding-top: 13px; border-top: 1px solid #edf0eb; color: #727a74; font-size: 11px; line-height: 1.55; }
+.tt-error { display: flex; align-items: center; gap: 9px; padding: 12px 14px; color: #842f24; background: #fff2ef; border: 1px solid #f3d1ca; border-radius: 8px; font-size: 13px; }
+.tt-error button { margin-left: auto; color: inherit; background: none; border: 0; font-weight: 700; cursor: pointer; }
+@media (max-width: 900px) { .tt-workspace { grid-template-columns: 1fr; } }
+@media (max-width: 620px) { .tt-heading { align-items: flex-start; flex-direction: column; } .tt-heading-actions { width: 100%; } .tt-date-picker { flex: 1; min-width: 0; } .tt-date-picker input { min-width: 0; width: 100%; } .tt-generate-button { flex: 1; } .tt-summary { grid-template-columns: 1fr; } .tt-summary > div { flex-direction: row; align-items: center; justify-content: space-between; padding: 13px 15px; } .tt-summary strong { font-size: 19px; } .tt-timeline-card, .tt-task-card { padding: 15px; } .tt-not-generated, .tt-schedule-status { font-size: 0; gap: 0; padding: 7px; } .tt-empty-schedule { padding: 45px 8px 38px; } }

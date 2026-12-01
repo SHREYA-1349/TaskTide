@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { createTask, deleteTask, getTasks, updateTask } from '../api/tasks';
 
-const emptyTask = () => ({ title: '', description: '', priority: 'MEDIUM', status: 'TODO', dueDate: '' });
+const emptyTask = () => ({ title: '', description: '', priority: 'MEDIUM', status: 'TODO', dueDate: '', estimatedDurationMinutes: '' });
 
 function formatDate(value) {
     if (!value) return 'No due date';
@@ -104,6 +104,7 @@ function MyTasks() {
             priority: task.priority || 'MEDIUM',
             status: task.status || 'TODO',
             dueDate: task.dueDate || '',
+            estimatedDurationMinutes: task.estimatedDurationMinutes ?? '',
         });
         setFormError('');
         setMode('edit');
@@ -127,6 +128,7 @@ function MyTasks() {
             priority: form.priority,
             status: form.status,
             dueDate: form.dueDate || null,
+            estimatedDurationMinutes: form.estimatedDurationMinutes === '' ? null : Number(form.estimatedDurationMinutes),
         };
 
         setSaving(true);
@@ -248,6 +250,9 @@ function MyTasks() {
                                 </div>
                                 <label htmlFor="managed-task-due">Due date</label>
                                 <input id="managed-task-due" name="dueDate" type="date" value={form.dueDate} onChange={updateForm} />
+                                <label htmlFor="managed-task-duration">Estimated focus time (minutes)</label>
+                                <input id="managed-task-duration" name="estimatedDurationMinutes" type="number" min="5" max="1440" step="5" value={form.estimatedDurationMinutes} onChange={updateForm} placeholder="e.g. 45" />
+                                <p className="form-hint">Optional. Timetable generation uses this estimate; enter 5–1440 minutes.</p>
                                 {formError && <p className="form-error" role="alert">{formError}</p>}
                                 <div className="inspector-form-actions"><button type="submit" className="tasks-create-button" disabled={saving}>{saving ? 'Saving…' : 'Save task'}</button><button type="button" className="tasks-cancel-button" onClick={() => { setMode('view'); setFormError(''); }}>Cancel</button></div>
                             </form>

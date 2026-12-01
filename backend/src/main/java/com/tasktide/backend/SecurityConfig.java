@@ -16,7 +16,7 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/health", "/api/tasks/**", "/api/projects/**", "/api/goals/**", "/api/habits/**").permitAll()
+                        .requestMatchers("/api/health", "/api/tasks/**", "/api/projects/**", "/api/goals/**", "/api/habits/**", "/api/timetable/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .formLogin(Customizer.withDefaults());

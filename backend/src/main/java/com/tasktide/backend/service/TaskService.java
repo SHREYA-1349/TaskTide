@@ -36,6 +36,9 @@ public class TaskService {
         task.setTitle(updatedTask.getTitle());
         task.setDescription(updatedTask.getDescription());
         task.setDueDate(updatedTask.getDueDate());
+        if (updatedTask.isEstimatedDurationProvided()) {
+            task.setEstimatedDurationMinutes(updatedTask.getEstimatedDurationMinutes());
+        }
         task.setPriority(updatedTask.getPriority());
         task.setStatus(updatedTask.getStatus());
 

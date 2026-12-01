@@ -9,6 +9,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -30,6 +32,14 @@ public class Task {
     private String description;
 
     private LocalDate dueDate;
+
+    @Min(value = 5, message = "Estimated duration must be at least 5 minutes")
+    @Max(value = 1440, message = "Estimated duration cannot exceed 1440 minutes")
+    private Integer estimatedDurationMinutes;
+
+    @Transient
+    @JsonIgnore
+    private boolean estimatedDurationProvided;
 
     @NotNull(message = "Priority is required")
     @Pattern(regexp = "LOW|MEDIUM|HIGH", message = "Priority must be LOW, MEDIUM, or HIGH")
@@ -85,6 +95,16 @@ public class Task {
     public void setDueDate(LocalDate dueDate) {
         this.dueDate = dueDate;
     }
+
+    public Integer getEstimatedDurationMinutes() { return estimatedDurationMinutes; }
+
+    public void setEstimatedDurationMinutes(Integer estimatedDurationMinutes) {
+        this.estimatedDurationMinutes = estimatedDurationMinutes;
+        this.estimatedDurationProvided = true;
+    }
+
+    @JsonIgnore
+    public boolean isEstimatedDurationProvided() { return estimatedDurationProvided; }
 
     public String getPriority() {
         return priority;

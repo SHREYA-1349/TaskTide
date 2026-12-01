@@ -1,0 +1,31 @@
+package com.tasktide.backend.timetable;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+
+public final class TimetableDtos {
+    private TimetableDtos() { }
+
+    public record SettingsRequest(
+            @NotNull LocalTime workdayStart,
+            @NotNull LocalTime workdayEnd,
+            @Min(30) @Max(720) int dailyFocusLimitMinutes,
+            @Min(0) @Max(60) int breakMinutes) { }
+
+    public record SettingsResponse(LocalTime workdayStart, LocalTime workdayEnd,
+                                   int dailyFocusLimitMinutes, int breakMinutes) { }
+
+    public record EntryResponse(Long id, Long taskId, String title, LocalDate scheduleDate,
+                                LocalTime startTime, LocalTime endTime, String entryType) { }
+
+    public record UnscheduledTask(Long taskId, String title, Integer estimatedDurationMinutes,
+                                  String reason) { }
+
+    public record DayResponse(LocalDate date, SettingsResponse settings,
+                              List<EntryResponse> entries, List<UnscheduledTask> unscheduledTasks,
+                              int scheduledFocusMinutes) { }
+}
