@@ -8,7 +8,10 @@ import {
     Bell,
     CircleHelp,
     Menu,
+    LogOut,
 } from 'lucide-react';
+import { useState } from 'react';
+import { useAuth } from '../auth/useAuth';
 
 const pageNames = {
     '/': 'Home',
@@ -27,6 +30,8 @@ const pageNames = {
 function Topbar({ onMenuClick, menuExpanded = false }) {
     const location = useLocation();
     const navigate = useNavigate();
+    const { user, logout } = useAuth();
+    const [profileOpen, setProfileOpen] = useState(false);
 
     const currentPage = pageNames[location.pathname] || 'Home';
 
@@ -34,6 +39,12 @@ function Topbar({ onMenuClick, menuExpanded = false }) {
         event.preventDefault();
         const query = new FormData(event.currentTarget).get('q').trim();
         navigate(query ? `/?q=${encodeURIComponent(query)}` : '/');
+    };
+
+    const handleLogout = async () => {
+        try { await logout(); } catch { /* End the local view even if the server session already expired. */ }
+        navigate('/sign-in', { replace: true });
+        setProfileOpen(false);
     };
 
     return (
@@ -100,9 +111,12 @@ function Topbar({ onMenuClick, menuExpanded = false }) {
                     <CircleHelp size={19} />
                 </button>
 
-                <button className="topbar-profile" aria-label="Open profile" type="button" disabled title="Profile settings are not available yet">
-                    S
-                </button>
+                <div className="topbar-profile-wrap">
+                    <button className="topbar-profile" aria-label="Open profile menu" aria-expanded={profileOpen} type="button" onClick={() => setProfileOpen((open) => !open)} title={user?.fullName || 'Profile'}>
+                        {(user?.fullName || user?.email || '?').slice(0, 1).toUpperCase()}
+                    </button>
+                    {profileOpen && <div className="topbar-account-menu"><strong>{user?.fullName}</strong><span>{user?.email}</span><button type="button" onClick={handleLogout}><LogOut size={15} /> Sign out</button></div>}
+                </div>
             </div>
         </header>
     );

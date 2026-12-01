@@ -6,6 +6,8 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface TimetableEntryRepository extends JpaRepository<TimetableEntry, Long> {
-    List<TimetableEntry> findByScheduleDateOrderByStartTimeAsc(LocalDate scheduleDate);
-    void deleteByScheduleDateAndGeneratedTrue(LocalDate scheduleDate);
+    List<TimetableEntry> findByOwner_IdAndScheduleDateOrderByStartTimeAsc(Long ownerId, LocalDate scheduleDate);
+    void deleteByOwner_IdAndScheduleDateAndGeneratedTrue(Long ownerId, LocalDate scheduleDate);
+    List<TimetableEntry> findByOwner_Id(Long ownerId);
+    void deleteByTask_IdAndOwner_Id(Long taskId, Long ownerId);
 }

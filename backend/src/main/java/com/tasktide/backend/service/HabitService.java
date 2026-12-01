@@ -13,17 +13,19 @@ import java.util.List;
 public class HabitService {
     private final HabitRepository habitRepository;
     private final HabitCompletionRepository completionRepository;
+    private final CurrentUserService currentUser;
 
-    public HabitService(HabitRepository habitRepository, HabitCompletionRepository completionRepository) {
+    public HabitService(HabitRepository habitRepository, HabitCompletionRepository completionRepository, CurrentUserService currentUser) {
         this.habitRepository = habitRepository;
         this.completionRepository = completionRepository;
+        this.currentUser = currentUser;
     }
 
-    public Habit createHabit(Habit habit) { return habitRepository.save(habit); }
-    public List<Habit> getHabits() { return habitRepository.findAll(); }
+    public Habit createHabit(Habit habit) { habit.setOwner(currentUser.getUser()); return habitRepository.save(habit); }
+    public List<Habit> getHabits() { return habitRepository.findByOwner_Id(currentUser.getUserId()); }
 
     public Habit getHabit(Long id) {
-        return habitRepository.findById(id).orElseThrow(() -> new HabitNotFoundException(id));
+        return habitRepository.findByIdAndOwner_Id(id, currentUser.getUserId()).orElseThrow(() -> new HabitNotFoundException(id));
     }
 
     public Habit updateHabit(Long id, Habit updates) {

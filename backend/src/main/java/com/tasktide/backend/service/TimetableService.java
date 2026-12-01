@@ -22,12 +22,14 @@ public class TimetableService {
     private final TaskRepository tasks;
     private final TimetableEntryRepository entries;
     private final TimetableSettingsRepository settingsRepository;
+    private final CurrentUserService currentUser;
 
     public TimetableService(TaskRepository tasks, TimetableEntryRepository entries,
-                            TimetableSettingsRepository settingsRepository) {
+                            TimetableSettingsRepository settingsRepository, CurrentUserService currentUser) {
         this.tasks = tasks;
         this.entries = entries;
         this.settingsRepository = settingsRepository;
+        this.currentUser = currentUser;
     }
 
     @Transactional
@@ -54,21 +56,23 @@ public class TimetableService {
 
     @Transactional(readOnly = true)
     public TimetableDtos.DayResponse getDay(LocalDate date) {
-        List<TimetableEntry> dayEntries = entries.findByScheduleDateOrderByStartTimeAsc(date);
+        Long ownerId = currentUser.getUserId();
+        List<TimetableEntry> dayEntries = entries.findByOwner_IdAndScheduleDateOrderByStartTimeAsc(ownerId, date);
         int focusMinutes = dayEntries.stream().filter(entry -> "TASK".equals(entry.getEntryType()))
                 .mapToInt(entry -> (int) java.time.Duration.between(entry.getStartTime(), entry.getEndTime()).toMinutes()).sum();
         List<TimetableDtos.EntryResponse> responseEntries = dayEntries.stream().map(this::entryResponse).toList();
-        return new TimetableDtos.DayResponse(date, settingsResponse(settingsRepository.findById(1L).orElseGet(TimetableSettings::new)),
+        return new TimetableDtos.DayResponse(date, settingsResponse(settingsRepository.findByOwner_Id(ownerId).orElseGet(() -> new TimetableSettings(currentUser.getUser()))),
                 responseEntries, List.of(), focusMinutes);
     }
 
     @Transactional
     public TimetableDtos.DayResponse generate(LocalDate date) {
         TimetableSettings settings = getOrCreateSettings();
-        entries.deleteByScheduleDateAndGeneratedTrue(date);
-        List<TimetableEntry> commitments = entries.findByScheduleDateOrderByStartTimeAsc(date).stream()
+        Long ownerId = currentUser.getUserId();
+        entries.deleteByOwner_IdAndScheduleDateAndGeneratedTrue(ownerId, date);
+        List<TimetableEntry> commitments = entries.findByOwner_IdAndScheduleDateOrderByStartTimeAsc(ownerId, date).stream()
                 .filter(entry -> !entry.isGenerated() && ("FIXED".equals(entry.getEntryType()) || "TASK".equals(entry.getEntryType()))).toList();
-        List<Task> openTasks = tasks.findAll().stream()
+        List<Task> openTasks = tasks.findByOwner_Id(ownerId).stream()
                 .filter(task -> !"COMPLETED".equals(task.getStatus()))
                 .filter(task -> task.getDueDate() == null || !task.getDueDate().isAfter(date))
                 .sorted(Comparator.comparingInt((Task task) -> priorityRank(task.getPriority()))
@@ -119,14 +123,15 @@ public class TimetableService {
         if (request.startTime().isBefore(settings.getWorkdayStart()) || request.endTime().isAfter(settings.getWorkdayEnd())) {
             throw new IllegalArgumentException("Commitment must fit inside your saved workday.");
         }
-        List<TimetableEntry> dayEntries = entries.findByScheduleDateOrderByStartTimeAsc(request.scheduleDate());
+        Long ownerId = currentUser.getUserId();
+        List<TimetableEntry> dayEntries = entries.findByOwner_IdAndScheduleDateOrderByStartTimeAsc(ownerId, request.scheduleDate());
         boolean conflict = dayEntries.stream().filter(entry -> !entry.isGenerated()
                         && ("FIXED".equals(entry.getEntryType()) || "TASK".equals(entry.getEntryType())))
                 .anyMatch(entry -> request.startTime().isBefore(entry.getEndTime()) && request.endTime().isAfter(entry.getStartTime()));
         if (conflict) throw new IllegalArgumentException("This commitment overlaps another fixed commitment.");
 
         // A new fixed block invalidates the current generated plan; regeneration will place tasks around it.
-        entries.deleteByScheduleDateAndGeneratedTrue(request.scheduleDate());
+        entries.deleteByOwner_IdAndScheduleDateAndGeneratedTrue(ownerId, request.scheduleDate());
         TimetableEntry entry = new TimetableEntry();
         entry.setScheduleDate(request.scheduleDate());
         entry.setStartTime(request.startTime());
@@ -134,12 +139,13 @@ public class TimetableService {
         entry.setEntryType("FIXED");
         entry.setTitle(request.title().trim());
         entry.setGenerated(false);
+        entry.setOwner(currentUser.getUser());
         return entryResponse(entries.save(entry));
     }
 
     @Transactional
     public void deleteCommitment(Long id) {
-        TimetableEntry entry = entries.findById(id)
+        TimetableEntry entry = entries.findById(id).filter(row -> row.getOwner() != null && currentUser.getUserId().equals(row.getOwner().getId()))
                 .orElseThrow(() -> new IllegalArgumentException("Timetable commitment " + id + " was not found."));
         if (!"FIXED".equals(entry.getEntryType()) || entry.isGenerated()) {
             throw new IllegalArgumentException("Only fixed commitments can be deleted with this endpoint.");
@@ -149,7 +155,7 @@ public class TimetableService {
 
     @Transactional
     public TimetableDtos.EntryResponse rescheduleTask(Long id, TimetableDtos.TimeChangeRequest request) {
-        TimetableEntry entry = entries.findById(id)
+        TimetableEntry entry = entries.findById(id).filter(row -> row.getOwner() != null && currentUser.getUserId().equals(row.getOwner().getId()))
                 .orElseThrow(() -> new IllegalArgumentException("Timetable entry " + id + " was not found."));
         if (!"TASK".equals(entry.getEntryType()) || entry.getTask() == null) {
             throw new IllegalArgumentException("Only scheduled task blocks can be moved.");
@@ -165,7 +171,7 @@ public class TimetableService {
         if (request.startTime().isBefore(settings.getWorkdayStart()) || request.endTime().isAfter(settings.getWorkdayEnd())) {
             throw new IllegalArgumentException("Task must fit inside your saved workday.");
         }
-        boolean conflict = entries.findByScheduleDateOrderByStartTimeAsc(entry.getScheduleDate()).stream()
+        boolean conflict = entries.findByOwner_IdAndScheduleDateOrderByStartTimeAsc(currentUser.getUserId(), entry.getScheduleDate()).stream()
                 .filter(other -> !other.getId().equals(id))
                 .anyMatch(other -> request.startTime().isBefore(other.getEndTime()) && request.endTime().isAfter(other.getStartTime()));
         if (conflict) throw new IllegalArgumentException("That time overlaps another timetable block.");
@@ -204,6 +210,7 @@ public class TimetableService {
                 pause.setEntryType("BREAK");
                 pause.setTitle("Focus break");
                 pause.setGenerated(true);
+                pause.setOwner(currentUser.getUser());
                 entries.save(pause);
             }
             TimetableEntry block = new TimetableEntry();
@@ -214,6 +221,7 @@ public class TimetableService {
             block.setTitle(task.getTitle());
             block.setTask(task);
             block.setGenerated(true);
+            block.setOwner(currentUser.getUser());
             entries.save(block);
             cursor = taskEnd;
             focusMinutes += duration;
@@ -225,7 +233,7 @@ public class TimetableService {
 
     private TimetableDtos.DayResponse dayResponse(LocalDate date, TimetableSettings settings,
                                                    List<TimetableDtos.UnscheduledTask> unscheduled, int focusMinutes) {
-        List<TimetableDtos.EntryResponse> responseEntries = entries.findByScheduleDateOrderByStartTimeAsc(date)
+        List<TimetableDtos.EntryResponse> responseEntries = entries.findByOwner_IdAndScheduleDateOrderByStartTimeAsc(currentUser.getUserId(), date)
                 .stream().map(this::entryResponse).toList();
         return new TimetableDtos.DayResponse(date, settingsResponse(settings), responseEntries, unscheduled, focusMinutes);
     }
@@ -237,7 +245,9 @@ public class TimetableService {
     }
 
     private TimetableSettings getOrCreateSettings() {
-        return settingsRepository.findById(1L).orElseGet(() -> settingsRepository.save(new TimetableSettings()));
+        Long ownerId = currentUser.getUserId();
+        return settingsRepository.findByOwner_Id(ownerId)
+                .orElseGet(() -> settingsRepository.save(new TimetableSettings(currentUser.getUser())));
     }
 
     private TimetableDtos.SettingsResponse settingsResponse(TimetableSettings settings) {

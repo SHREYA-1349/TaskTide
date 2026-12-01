@@ -1,5 +1,6 @@
 
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '../auth/useAuth';
 
 import {
     Waves,
@@ -31,6 +32,7 @@ const navigationItems = [
 ];
 
 function Sidebar({ mobileOpen = false, onNavigate }) {
+    const { user } = useAuth();
     return (
         <aside className={`sidebar${mobileOpen ? ' sidebar-open' : ''}`}>
             {/* Brand */}
@@ -88,11 +90,11 @@ function Sidebar({ mobileOpen = false, onNavigate }) {
             {/* Bottom profile area */}
             <div className="sidebar-bottom">
                 <div className="sidebar-profile">
-                    <div className="profile-avatar">S</div>
+                    <div className="profile-avatar">{(user?.fullName || user?.email || '?').slice(0, 1).toUpperCase()}</div>
 
                     <div className="profile-details">
-                        <strong>Your Profile</strong>
-                        <span>Personal workspace</span>
+                        <strong>{user?.fullName || 'Your Profile'}</strong>
+                        <span>{user?.email || 'Personal workspace'}</span>
                     </div>
 
                     <Settings size={17} />

@@ -14,18 +14,21 @@ public class ProjectService {
 
     private final ProjectRepository projectRepository;
     private final TaskRepository taskRepository;
+    private final CurrentUserService currentUser;
 
-    public ProjectService(ProjectRepository projectRepository, TaskRepository taskRepository) {
+    public ProjectService(ProjectRepository projectRepository, TaskRepository taskRepository, CurrentUserService currentUser) {
         this.projectRepository = projectRepository;
         this.taskRepository = taskRepository;
+        this.currentUser = currentUser;
     }
 
     public Project createProject(Project project) {
+        project.setOwner(currentUser.getUser());
         return projectRepository.save(project);
     }
 
     public List<Project> getProjects() {
-        return projectRepository.findAll();
+        return projectRepository.findByOwner_Id(currentUser.getUserId());
     }
 
     public Project getProject(Long id) {
@@ -45,7 +48,7 @@ public class ProjectService {
     @Transactional
     public void deleteProject(Long id) {
         Project project = findProject(id);
-        List<Task> linkedTasks = taskRepository.findByProject_Id(id);
+        List<Task> linkedTasks = taskRepository.findByProject_IdAndOwner_Id(id, currentUser.getUserId());
         linkedTasks.forEach(task -> task.setProject(null));
         taskRepository.saveAll(linkedTasks);
         projectRepository.delete(project);
@@ -53,13 +56,13 @@ public class ProjectService {
 
     public List<Task> getProjectTasks(Long id) {
         findProject(id);
-        return taskRepository.findByProject_Id(id);
+        return taskRepository.findByProject_IdAndOwner_Id(id, currentUser.getUserId());
     }
 
     @Transactional
     public Task linkTask(Long projectId, Long taskId) {
         Project project = findProject(projectId);
-        Task task = taskRepository.findById(taskId)
+        Task task = taskRepository.findByIdAndOwner_Id(taskId, currentUser.getUserId())
                 .orElseThrow(() -> new TaskNotFoundException(taskId));
         task.setProject(project);
         return taskRepository.save(task);
@@ -68,7 +71,7 @@ public class ProjectService {
     @Transactional
     public void unlinkTask(Long projectId, Long taskId) {
         findProject(projectId);
-        Task task = taskRepository.findById(taskId)
+        Task task = taskRepository.findByIdAndOwner_Id(taskId, currentUser.getUserId())
                 .orElseThrow(() -> new TaskNotFoundException(taskId));
         if (task.getProject() == null || !projectId.equals(task.getProject().getId())) {
             throw new ProjectTaskNotFoundException(projectId, taskId);
@@ -78,7 +81,7 @@ public class ProjectService {
     }
 
     private Project findProject(Long id) {
-        return projectRepository.findById(id)
+        return projectRepository.findByIdAndOwner_Id(id, currentUser.getUserId())
                 .orElseThrow(() -> new ProjectNotFoundException(id));
     }
 }

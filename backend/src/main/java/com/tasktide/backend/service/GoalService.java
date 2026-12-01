@@ -13,17 +13,19 @@ import java.util.List;
 public class GoalService {
     private final GoalRepository goalRepository;
     private final KeyResultRepository keyResultRepository;
+    private final CurrentUserService currentUser;
 
-    public GoalService(GoalRepository goalRepository, KeyResultRepository keyResultRepository) {
+    public GoalService(GoalRepository goalRepository, KeyResultRepository keyResultRepository, CurrentUserService currentUser) {
         this.goalRepository = goalRepository;
         this.keyResultRepository = keyResultRepository;
+        this.currentUser = currentUser;
     }
 
-    public Goal createGoal(Goal goal) { return goalRepository.save(goal); }
-    public List<Goal> getGoals() { return goalRepository.findAll(); }
+    public Goal createGoal(Goal goal) { goal.setOwner(currentUser.getUser()); return goalRepository.save(goal); }
+    public List<Goal> getGoals() { return goalRepository.findByOwner_Id(currentUser.getUserId()); }
 
     public Goal getGoal(Long id) {
-        return goalRepository.findById(id).orElseThrow(() -> new GoalNotFoundException(id));
+        return goalRepository.findByIdAndOwner_Id(id, currentUser.getUserId()).orElseThrow(() -> new GoalNotFoundException(id));
     }
 
     public Goal updateGoal(Long id, Goal updates) {

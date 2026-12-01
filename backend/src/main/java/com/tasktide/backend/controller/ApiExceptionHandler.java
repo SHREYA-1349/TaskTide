@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.security.core.AuthenticationException;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -39,6 +40,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DuplicateHabitCompletionException.class)
     public ResponseEntity<Map<String, Object>> handleDuplicateHabitCompletion(DuplicateHabitCompletionException exception) {
         return errorResponse(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Map<String, Object>> handleAuthenticationFailure(AuthenticationException exception) {
+        return errorResponse(HttpStatus.UNAUTHORIZED, "Email or password is incorrect.");
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

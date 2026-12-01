@@ -1,7 +1,9 @@
 
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import './App.css';
 
+import { AuthProvider } from './auth/AuthContext';
+import { useAuth } from './auth/useAuth';
 import DashboardLayout from './layouts/DashboardLayout';
 import Dashboard from './pages/Dashboard';
 import MyTasks from './pages/MyTasks';
@@ -9,6 +11,22 @@ import Calendar from './pages/Calendar';
 import Projects from './pages/Projects';
 import GoalsHabits from './pages/GoalsHabits';
 import Timetable from './pages/Timetable';
+import SignIn from './pages/SignIn';
+import CreateAccount from './pages/CreateAccount';
+
+function RequireAuth({ children }) {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  if (loading) return <div className="auth-route-loading" role="status">Checking your session…</div>;
+  if (!user) return <Navigate to="/sign-in" replace state={{ from: location }} />;
+  return children;
+}
+
+function GuestOnly({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="auth-route-loading" role="status">Checking your session…</div>;
+  return user ? <Navigate to="/" replace /> : children;
+}
 
 function PlaceholderPage({ title }) {
   return (
@@ -21,9 +39,12 @@ function PlaceholderPage({ title }) {
 
 function App() {
   return (
-      <BrowserRouter>
+      <AuthProvider>
+       <BrowserRouter>
         <Routes>
-          <Route element={<DashboardLayout />}>
+          <Route path="/sign-in" element={<GuestOnly><SignIn /></GuestOnly>} />
+          <Route path="/create-account" element={<GuestOnly><CreateAccount /></GuestOnly>} />
+          <Route element={<RequireAuth><DashboardLayout /></RequireAuth>}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/tasks" element={<MyTasks />} />
             <Route path="/timetable" element={<Timetable />} />
@@ -36,8 +57,10 @@ function App() {
             <Route path="/achievements" element={<PlaceholderPage title="Achievements" />} />
             <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
           </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </BrowserRouter>
+       </BrowserRouter>
+      </AuthProvider>
   );
 }
 

@@ -50,7 +50,10 @@ function Timetable() {
         }
     }, [date]);
 
-    useEffect(() => { void loadTasks(); }, [loadTasks]);
+    useEffect(() => {
+        const request = window.setTimeout(() => { void loadTasks(); }, 0);
+        return () => window.clearTimeout(request);
+    }, [loadTasks]);
 
     const generate = async () => {
         setGenerating(true);

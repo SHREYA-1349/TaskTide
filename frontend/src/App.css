@@ -350,6 +350,54 @@
   flex-shrink: 0;
 }
 
+.topbar-profile-wrap {
+  position: relative;
+}
+
+.topbar-account-menu {
+  position: absolute;
+  z-index: 120;
+  top: calc(100% + 10px);
+  right: 0;
+  display: flex;
+  width: min(270px, calc(100vw - 30px));
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #e3e7e1;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(45, 49, 46, .12);
+}
+
+.topbar-account-menu strong {
+  color: #26372e;
+  font-size: 13px;
+}
+
+.topbar-account-menu > span {
+  overflow: hidden;
+  color: #778079;
+  font-size: 11px;
+  text-overflow: ellipsis;
+}
+
+.topbar-account-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 9px 8px;
+  color: #8a3c32;
+  background: #fff;
+  border: 1px solid #f0e1dc;
+  border-radius: 7px;
+  font-size: 12px;
+  text-align: left;
+}
+
+.topbar-account-menu button:hover { background: #fff5f2; }
+
 /* PAGE CONTENT */
 
 .page-content {
