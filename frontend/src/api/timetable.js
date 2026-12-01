@@ -27,3 +27,15 @@ export function getTimetable(date) {
 export function generateTimetable(date) {
     return request(`/generate?date=${encodeURIComponent(date)}`, { method: 'POST' });
 }
+
+export function getTimetableSettings() {
+    return request('/settings');
+}
+
+export function saveTimetableSettings(settings) {
+    return request('/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settings),
+    });
+}

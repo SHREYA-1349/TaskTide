@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, ArrowRight, CalendarDays, Clock3, RefreshCw, Sparkles, WandSparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, CalendarDays, Clock3, RefreshCw, Settings2, Sparkles, WandSparkles } from 'lucide-react';
 import { getTasks } from '../api/tasks';
-import { generateTimetable, getTimetable } from '../api/timetable';
+import { generateTimetable, getTimetable, getTimetableSettings, saveTimetableSettings } from '../api/timetable';
 import './Timetable.css';
 
 function localDateKey(date) {
@@ -16,15 +16,25 @@ function Timetable() {
     const [generating, setGenerating] = useState(false);
     const [error, setError] = useState('');
     const [schedule, setSchedule] = useState(null);
+    const [settings, setSettings] = useState({ workdayStart: '08:00', workdayEnd: '17:00', dailyFocusLimitMinutes: 420, breakMinutes: 15 });
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const [settingsSaving, setSettingsSaving] = useState(false);
+    const [settingsMessage, setSettingsMessage] = useState('');
 
     const loadTasks = useCallback(async () => {
         setLoading(true);
         setError('');
         try {
-            const [taskResult, dayResult] = await Promise.all([getTasks(), getTimetable(date)]);
+            const [taskResult, dayResult, settingsResult] = await Promise.all([getTasks(), getTimetable(date), getTimetableSettings()]);
             if (!Array.isArray(taskResult)) throw new Error('The task service returned an unexpected response.');
             setTasks(taskResult);
             setSchedule(dayResult);
+            setSettings({
+                workdayStart: settingsResult.workdayStart.slice(0, 5),
+                workdayEnd: settingsResult.workdayEnd.slice(0, 5),
+                dailyFocusLimitMinutes: settingsResult.dailyFocusLimitMinutes,
+                breakMinutes: settingsResult.breakMinutes,
+            });
         } catch (failure) {
             setError(failure.message || 'Could not load your timetable.');
         } finally {
@@ -44,6 +54,33 @@ function Timetable() {
             setError(failure.message || 'Could not generate this timetable.');
         } finally {
             setGenerating(false);
+        }
+    };
+
+    const updateSettingsField = (event) => {
+        const { name, value } = event.target;
+        setSettings((current) => ({ ...current, [name]: name.endsWith('Minutes') ? Number(value) : value }));
+        setSettingsMessage('');
+    };
+
+    const saveSettings = async (event) => {
+        event.preventDefault();
+        setSettingsSaving(true);
+        setSettingsMessage('');
+        setError('');
+        try {
+            const saved = await saveTimetableSettings({
+                ...settings,
+                workdayStart: `${settings.workdayStart}:00`,
+                workdayEnd: `${settings.workdayEnd}:00`,
+            });
+            setSettings({ ...saved, workdayStart: saved.workdayStart.slice(0, 5), workdayEnd: saved.workdayEnd.slice(0, 5) });
+            setSchedule((current) => current ? { ...current, settings: saved } : current);
+            setSettingsMessage('Availability saved. Regenerate the day to apply these settings to its blocks.');
+        } catch (failure) {
+            setError(failure.message || 'Could not save timetable availability.');
+        } finally {
+            setSettingsSaving(false);
         }
     };
 
@@ -76,6 +113,18 @@ function Timetable() {
                 <div><span>Open tasks</span><strong>{loading ? '—' : openTasks.length}</strong></div>
                 <div><span>Scheduled focus time</span><strong>{loading ? '—' : schedule?.scheduledFocusMinutes ? `${Math.floor(schedule.scheduledFocusMinutes / 60)}h ${schedule.scheduledFocusMinutes % 60}m` : '0 min'}</strong></div>
                 <div><span>Tasks missing estimates</span><strong>{loading ? '—' : missingEstimateCount}</strong></div>
+            </section>
+
+            <section className="tt-settings-card">
+                <button type="button" className="tt-settings-toggle" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((open) => !open)}><span><Settings2 size={17} /> Availability &amp; rules</span><span>{settings.workdayStart}–{settings.workdayEnd} · {settings.dailyFocusLimitMinutes} focus min · {settings.breakMinutes} min breaks</span></button>
+                {settingsOpen && <form className="tt-settings-form" onSubmit={saveSettings}>
+                    <label>Workday starts<input type="time" name="workdayStart" value={settings.workdayStart} onChange={updateSettingsField} required /></label>
+                    <label>Workday ends<input type="time" name="workdayEnd" value={settings.workdayEnd} onChange={updateSettingsField} required /></label>
+                    <label>Daily focus limit (minutes)<input type="number" name="dailyFocusLimitMinutes" min="30" max="720" step="15" value={settings.dailyFocusLimitMinutes} onChange={updateSettingsField} required /></label>
+                    <label>Break between tasks (minutes)<input type="number" name="breakMinutes" min="0" max="60" step="5" value={settings.breakMinutes} onChange={updateSettingsField} required /></label>
+                    <button type="submit" className="tt-save-settings" disabled={settingsSaving}>{settingsSaving ? 'Saving…' : 'Save availability'}</button>
+                    {settingsMessage && <p className="tt-settings-success" role="status">{settingsMessage}</p>}
+                </form>}
             </section>
 
             <div className="tt-workspace">

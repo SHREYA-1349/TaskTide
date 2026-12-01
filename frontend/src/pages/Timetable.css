@@ -13,6 +13,16 @@
 .tt-summary > div { display: flex; flex-direction: column; gap: 8px; padding: 17px 19px; background: #fff; border: 1px solid #e3e7e1; border-radius: 10px; }
 .tt-summary span { color: #626a64; font-size: 13px; }
 .tt-summary strong { font-size: 23px; letter-spacing: -.02em; }
+.tt-settings-card { overflow: hidden; background: #fff; border: 1px solid #e3e7e1; border-radius: 10px; }
+.tt-settings-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 17px; color: #2c3730; background: #fff; border: 0; text-align: left; cursor: pointer; }
+.tt-settings-toggle > span:first-child { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.tt-settings-toggle > span:last-child { color: #66716a; font-size: 12px; }
+.tt-settings-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 15px 17px 17px; border-top: 1px solid #edf0eb; }
+.tt-settings-form label { display: flex; flex-direction: column; gap: 6px; color: #535e57; font-size: 11px; font-weight: 600; }
+.tt-settings-form input { min-width: 0; height: 38px; padding: 0 9px; color: #242a26; background: #fff; border: 1px solid #dfe4dd; border-radius: 7px; font: inherit; font-size: 13px; }
+.tt-save-settings { grid-column: 1 / 2; justify-self: start; min-height: 37px; padding: 0 13px; color: #206267; background: #e8f2f1; border: 0; border-radius: 7px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.tt-save-settings:disabled { opacity: .6; cursor: wait; }
+.tt-settings-success { grid-column: 2 / -1; align-self: center; margin: 0; color: #3d6842; font-size: 12px; }
 .tt-workspace { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
 .tt-timeline-card, .tt-task-card { min-width: 0; padding: 20px; background: #fff; border: 1px solid #e3e7e1; border-radius: 12px; }
 .tt-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
@@ -58,4 +68,5 @@
 .tt-error { display: flex; align-items: center; gap: 9px; padding: 12px 14px; color: #842f24; background: #fff2ef; border: 1px solid #f3d1ca; border-radius: 8px; font-size: 13px; }
 .tt-error button { margin-left: auto; color: inherit; background: none; border: 0; font-weight: 700; cursor: pointer; }
 @media (max-width: 900px) { .tt-workspace { grid-template-columns: 1fr; } }
-@media (max-width: 620px) { .tt-heading { align-items: flex-start; flex-direction: column; } .tt-heading-actions { width: 100%; } .tt-date-picker { flex: 1; min-width: 0; } .tt-date-picker input { min-width: 0; width: 100%; } .tt-generate-button { flex: 1; } .tt-summary { grid-template-columns: 1fr; } .tt-summary > div { flex-direction: row; align-items: center; justify-content: space-between; padding: 13px 15px; } .tt-summary strong { font-size: 19px; } .tt-timeline-card, .tt-task-card { padding: 15px; } .tt-not-generated, .tt-schedule-status { font-size: 0; gap: 0; padding: 7px; } .tt-empty-schedule { padding: 45px 8px 38px; } }
+@media (max-width: 760px) { .tt-settings-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tt-settings-success { grid-column: 1 / -1; } }
+@media (max-width: 620px) { .tt-heading { align-items: flex-start; flex-direction: column; } .tt-heading-actions { width: 100%; } .tt-date-picker { flex: 1; min-width: 0; } .tt-date-picker input { min-width: 0; width: 100%; } .tt-generate-button { flex: 1; } .tt-summary { grid-template-columns: 1fr; } .tt-summary > div { flex-direction: row; align-items: center; justify-content: space-between; padding: 13px 15px; } .tt-summary strong { font-size: 19px; } .tt-timeline-card, .tt-task-card { padding: 15px; } .tt-settings-toggle { align-items: flex-start; flex-direction: column; } .tt-settings-toggle > span:last-child { font-size: 11px; } .tt-settings-form { grid-template-columns: 1fr; } .tt-save-settings, .tt-settings-success { grid-column: 1; } .tt-not-generated, .tt-schedule-status { font-size: 0; gap: 0; padding: 7px; } .tt-empty-schedule { padding: 45px 8px 38px; } }
