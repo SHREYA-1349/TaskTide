@@ -52,3 +52,11 @@ export function addTimetableCommitment(commitment) {
 export function deleteTimetableCommitment(id) {
     return request(`/commitments/${id}`, { method: 'DELETE' });
 }
+
+export function moveTimetableTask(id, times) {
+    return request(`/entries/${id}/time`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(times),
+    });
+}

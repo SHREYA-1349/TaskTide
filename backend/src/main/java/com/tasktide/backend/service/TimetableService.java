@@ -67,7 +67,7 @@ public class TimetableService {
         TimetableSettings settings = getOrCreateSettings();
         entries.deleteByScheduleDateAndGeneratedTrue(date);
         List<TimetableEntry> commitments = entries.findByScheduleDateOrderByStartTimeAsc(date).stream()
-                .filter(entry -> !entry.isGenerated() && "FIXED".equals(entry.getEntryType())).toList();
+                .filter(entry -> !entry.isGenerated() && ("FIXED".equals(entry.getEntryType()) || "TASK".equals(entry.getEntryType()))).toList();
         List<Task> openTasks = tasks.findAll().stream()
                 .filter(task -> !"COMPLETED".equals(task.getStatus()))
                 .filter(task -> task.getDueDate() == null || !task.getDueDate().isAfter(date))
@@ -87,6 +87,12 @@ public class TimetableService {
         }
         Set<Long> scheduledIds = new HashSet<>();
         int focusMinutes = 0;
+        for (TimetableEntry pinned : commitments) {
+            if ("TASK".equals(pinned.getEntryType()) && pinned.getTask() != null) {
+                scheduledIds.add(pinned.getTask().getId());
+                focusMinutes += (int) java.time.Duration.between(pinned.getStartTime(), pinned.getEndTime()).toMinutes();
+            }
+        }
         LocalTime segmentStart = settings.getWorkdayStart();
         for (TimetableEntry commitment : commitments) {
             focusMinutes = scheduleSegment(date, segmentStart, commitment.getStartTime(), estimableTasks,
@@ -114,7 +120,8 @@ public class TimetableService {
             throw new IllegalArgumentException("Commitment must fit inside your saved workday.");
         }
         List<TimetableEntry> dayEntries = entries.findByScheduleDateOrderByStartTimeAsc(request.scheduleDate());
-        boolean conflict = dayEntries.stream().filter(entry -> !entry.isGenerated() && "FIXED".equals(entry.getEntryType()))
+        boolean conflict = dayEntries.stream().filter(entry -> !entry.isGenerated()
+                        && ("FIXED".equals(entry.getEntryType()) || "TASK".equals(entry.getEntryType())))
                 .anyMatch(entry -> request.startTime().isBefore(entry.getEndTime()) && request.endTime().isAfter(entry.getStartTime()));
         if (conflict) throw new IllegalArgumentException("This commitment overlaps another fixed commitment.");
 
@@ -138,6 +145,34 @@ public class TimetableService {
             throw new IllegalArgumentException("Only fixed commitments can be deleted with this endpoint.");
         }
         entries.delete(entry);
+    }
+
+    @Transactional
+    public TimetableDtos.EntryResponse rescheduleTask(Long id, TimetableDtos.TimeChangeRequest request) {
+        TimetableEntry entry = entries.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Timetable entry " + id + " was not found."));
+        if (!"TASK".equals(entry.getEntryType()) || entry.getTask() == null) {
+            throw new IllegalArgumentException("Only scheduled task blocks can be moved.");
+        }
+        if (!request.startTime().isBefore(request.endTime())) {
+            throw new IllegalArgumentException("New start time must be earlier than the end time.");
+        }
+        long movedMinutes = java.time.Duration.between(request.startTime(), request.endTime()).toMinutes();
+        if (movedMinutes != entry.getTask().getEstimatedDurationMinutes()) {
+            throw new IllegalArgumentException("Keep the task block length equal to its saved duration estimate.");
+        }
+        TimetableSettings settings = getOrCreateSettings();
+        if (request.startTime().isBefore(settings.getWorkdayStart()) || request.endTime().isAfter(settings.getWorkdayEnd())) {
+            throw new IllegalArgumentException("Task must fit inside your saved workday.");
+        }
+        boolean conflict = entries.findByScheduleDateOrderByStartTimeAsc(entry.getScheduleDate()).stream()
+                .filter(other -> !other.getId().equals(id))
+                .anyMatch(other -> request.startTime().isBefore(other.getEndTime()) && request.endTime().isAfter(other.getStartTime()));
+        if (conflict) throw new IllegalArgumentException("That time overlaps another timetable block.");
+        entry.setStartTime(request.startTime());
+        entry.setEndTime(request.endTime());
+        entry.setGenerated(false);
+        return entryResponse(entries.save(entry));
     }
 
     private int scheduleSegment(LocalDate date, LocalTime start, LocalTime end, List<Task> candidates,
@@ -198,7 +233,7 @@ public class TimetableService {
     private TimetableDtos.EntryResponse entryResponse(TimetableEntry entry) {
         return new TimetableDtos.EntryResponse(entry.getId(), entry.getTask() == null ? null : entry.getTask().getId(),
                 entry.getTask() == null ? entry.getTitle() : entry.getTask().getTitle(), entry.getScheduleDate(),
-                entry.getStartTime(), entry.getEndTime(), entry.getEntryType());
+                entry.getStartTime(), entry.getEndTime(), entry.getEntryType(), !entry.isGenerated());
     }
 
     private TimetableSettings getOrCreateSettings() {

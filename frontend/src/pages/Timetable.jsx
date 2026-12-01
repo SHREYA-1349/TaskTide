@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, ArrowRight, CalendarDays, Clock3, Plus, RefreshCw, Settings2, Sparkles, Trash2, WandSparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, CalendarDays, Check, Clock3, Pencil, Plus, RefreshCw, Settings2, Sparkles, Trash2, WandSparkles, X } from 'lucide-react';
 import { getTasks } from '../api/tasks';
-import { addTimetableCommitment, deleteTimetableCommitment, generateTimetable, getTimetable, getTimetableSettings, saveTimetableSettings } from '../api/timetable';
+import { addTimetableCommitment, deleteTimetableCommitment, generateTimetable, getTimetable, getTimetableSettings, moveTimetableTask, saveTimetableSettings } from '../api/timetable';
 import './Timetable.css';
 
 function localDateKey(date) {
@@ -24,6 +24,10 @@ function Timetable() {
     const [commitmentSaving, setCommitmentSaving] = useState(false);
     const [commitmentMessage, setCommitmentMessage] = useState('');
     const [commitmentForm, setCommitmentForm] = useState({ title: '', startTime: '', endTime: '' });
+    const [editingEntryId, setEditingEntryId] = useState(null);
+    const [moveForm, setMoveForm] = useState({ startTime: '', endTime: '' });
+    const [movingEntry, setMovingEntry] = useState(false);
+    const [moveMessage, setMoveMessage] = useState('');
 
     const loadTasks = useCallback(async () => {
         setLoading(true);
@@ -123,6 +127,32 @@ function Timetable() {
         }
     };
 
+    const startMovingEntry = (entry) => {
+        setEditingEntryId(entry.id);
+        setMoveForm({ startTime: entry.startTime.slice(0, 5), endTime: entry.endTime.slice(0, 5) });
+        setMoveMessage('');
+        setError('');
+    };
+
+    const saveMove = async (event, entry) => {
+        event.preventDefault();
+        setMovingEntry(true);
+        setError('');
+        try {
+            await moveTimetableTask(entry.id, {
+                startTime: `${moveForm.startTime}:00`,
+                endTime: `${moveForm.endTime}:00`,
+            });
+            setSchedule(await getTimetable(date));
+            setEditingEntryId(null);
+            setMoveMessage('Task moved and pinned. Regenerating will preserve its time.');
+        } catch (failure) {
+            setError(failure.message || 'Could not move this task.');
+        } finally {
+            setMovingEntry(false);
+        }
+    };
+
     const openTasks = useMemo(() => tasks
         .filter((task) => task.status !== 'COMPLETED')
         .sort((a, b) => {
@@ -173,7 +203,8 @@ function Timetable() {
                     <div className="tt-card-heading"><div><h2>Daily block allocation</h2><p>{new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p></div><div className="tt-timeline-actions"><span className={hasSchedule || fixedCount ? 'tt-schedule-status' : 'tt-not-generated'}><Clock3 size={15} />{hasSchedule ? `${scheduledTaskCount} tasks scheduled` : fixedCount ? `${fixedCount} fixed ${fixedCount === 1 ? 'commitment' : 'commitments'}` : 'No schedule generated'}</span><button type="button" className="tt-add-commitment" onClick={() => { setCommitmentOpen((open) => !open); setCommitmentMessage(''); }}><Plus size={15} /> Add commitment</button></div></div>
                     {commitmentOpen && <form className="tt-commitment-form" onSubmit={submitCommitment}><h3>Add a fixed commitment</h3><p>This time is reserved. Saving it clears generated task blocks for the day; generate again to plan around it.</p><label>Title<input type="text" maxLength={150} value={commitmentForm.title} onChange={(event) => setCommitmentForm((current) => ({ ...current, title: event.target.value }))} placeholder="Class, appointment, or event" required /></label><div className="tt-commitment-times"><label>Start<input type="time" value={commitmentForm.startTime} onChange={(event) => setCommitmentForm((current) => ({ ...current, startTime: event.target.value }))} min={settings.workdayStart} max={settings.workdayEnd} required /></label><label>End<input type="time" value={commitmentForm.endTime} onChange={(event) => setCommitmentForm((current) => ({ ...current, endTime: event.target.value }))} min={settings.workdayStart} max={settings.workdayEnd} required /></label></div><div className="tt-commitment-actions"><button type="submit" className="tt-save-settings" disabled={commitmentSaving}>{commitmentSaving ? 'Saving…' : 'Save commitment'}</button><button type="button" className="tt-cancel-commitment" onClick={() => setCommitmentOpen(false)}>Cancel</button></div></form>}
                     {commitmentMessage && <p className="tt-commitment-success" role="status">{commitmentMessage}</p>}
-                    {scheduleEntries.length ? <div className="tt-schedule-entries">{scheduleEntries.map((entry) => <article className={`tt-schedule-entry tt-entry-${entry.entryType.toLowerCase()}`} key={entry.id}><time>{entry.startTime.slice(0, 5)}<span>{entry.endTime.slice(0, 5)}</span></time><div><strong>{entry.title}</strong><span>{entry.entryType === 'BREAK' ? 'Focus break' : entry.entryType === 'FIXED' ? 'Fixed commitment' : `${Math.round((new Date(`1970-01-01T${entry.endTime}`) - new Date(`1970-01-01T${entry.startTime}`)) / 60000)} min · ${tasks.find((task) => task.id === entry.taskId)?.priority?.toLowerCase() || 'task'}`}</span></div>{entry.entryType === 'FIXED' && <button type="button" className="tt-remove-commitment" aria-label={`Remove ${entry.title}`} title="Remove commitment" onClick={() => removeCommitment(entry)}><Trash2 size={15} /></button>}</article>)}</div> : <div className="tt-empty-schedule"><div className="tt-empty-icon"><Sparkles size={22} /></div><h3>Your day is ready to be planned</h3><p>Generate a schedule to place tasks with estimates inside your saved workday and focus limit.</p><Link to="/tasks" className="tt-primary-link">Add task estimates <ArrowRight size={16} /></Link></div>}
+                    {moveMessage && <p className="tt-commitment-success" role="status">{moveMessage}</p>}
+                    {scheduleEntries.length ? <div className="tt-schedule-entries">{scheduleEntries.map((entry) => <div className="tt-schedule-row" key={entry.id}><article className={`tt-schedule-entry tt-entry-${entry.entryType.toLowerCase()}`}><time>{entry.startTime.slice(0, 5)}<span>{entry.endTime.slice(0, 5)}</span></time><div><strong>{entry.title}</strong><span>{entry.entryType === 'BREAK' ? 'Focus break' : entry.entryType === 'FIXED' ? 'Fixed commitment' : `${Math.round((new Date(`1970-01-01T${entry.endTime}`) - new Date(`1970-01-01T${entry.startTime}`)) / 60000)} min${entry.locked ? ' · Pinned' : ` · ${tasks.find((task) => task.id === entry.taskId)?.priority?.toLowerCase() || 'task'}`}`}</span></div><div className="tt-entry-actions">{entry.entryType === 'TASK' && <button type="button" className="tt-move-task" onClick={() => startMovingEntry(entry)} aria-label={`Move ${entry.title}`} title="Move task"><Pencil size={14} /></button>}{entry.entryType === 'FIXED' && <button type="button" className="tt-remove-commitment" aria-label={`Remove ${entry.title}`} title="Remove commitment" onClick={() => removeCommitment(entry)}><Trash2 size={15} /></button>}</div></article>{editingEntryId === entry.id && <form className="tt-move-form" onSubmit={(event) => saveMove(event, entry)}><label>Start<input type="time" min={settings.workdayStart} max={settings.workdayEnd} value={moveForm.startTime} onChange={(event) => setMoveForm((current) => ({ ...current, startTime: event.target.value }))} required /></label><label>End<input type="time" min={settings.workdayStart} max={settings.workdayEnd} value={moveForm.endTime} onChange={(event) => setMoveForm((current) => ({ ...current, endTime: event.target.value }))} required /></label><button type="submit" className="tt-move-save" disabled={movingEntry} aria-label="Save new task time" title="Save time"><Check size={15} /></button><button type="button" className="tt-move-cancel" onClick={() => setEditingEntryId(null)} aria-label="Cancel moving task"><X size={15} /></button></form>}</div>)}</div> : <div className="tt-empty-schedule"><div className="tt-empty-icon"><Sparkles size={22} /></div><h3>Your day is ready to be planned</h3><p>Generate a schedule to place tasks with estimates inside your saved workday and focus limit.</p><Link to="/tasks" className="tt-primary-link">Add task estimates <ArrowRight size={16} /></Link></div>}
                     <div className="tt-time-ruler" aria-label="Day timeline">
                         {['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'].map((time) => <span key={time}>{time}</span>)}
                     </div>

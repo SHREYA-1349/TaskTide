@@ -26,8 +26,10 @@ public final class TimetableDtos {
                                     @NotNull LocalTime startTime,
                                     @NotNull LocalTime endTime) { }
 
+    public record TimeChangeRequest(@NotNull LocalTime startTime, @NotNull LocalTime endTime) { }
+
     public record EntryResponse(Long id, Long taskId, String title, LocalDate scheduleDate,
-                                LocalTime startTime, LocalTime endTime, String entryType) { }
+                                LocalTime startTime, LocalTime endTime, String entryType, boolean locked) { }
 
     public record UnscheduledTask(Long taskId, String title, Integer estimatedDurationMinutes,
                                   String reason) { }

@@ -32,6 +32,12 @@ public class TimetableController {
         return ResponseEntity.noContent().build();
     }
 
+    @PutMapping("/entries/{id}/time")
+    public TimetableDtos.EntryResponse rescheduleTask(@PathVariable Long id,
+                                                       @Valid @RequestBody TimetableDtos.TimeChangeRequest request) {
+        return timetableService.rescheduleTask(id, request);
+    }
+
     @GetMapping("/settings")
     public TimetableDtos.SettingsResponse getSettings() { return timetableService.getSettings(); }
 
