@@ -30,6 +30,9 @@
 .tt-card-heading p { margin: 5px 0 0; color: #68706a; font-size: 12px; line-height: 1.5; }
 .tt-not-generated { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; color: #526777; background: #eef3f5; border-radius: 99px; font-size: 11px; white-space: nowrap; }
 .tt-schedule-status { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; color: #36583b; background: #e8efe9; border-radius: 99px; font-size: 11px; white-space: nowrap; }
+.tt-timeline-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.tt-add-commitment { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 9px; color: #3d5d78; background: #fff; border: 1px solid #dfe5e8; border-radius: 7px; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.tt-add-commitment:hover { background: #f3f6f7; }
 .tt-empty-schedule { display: flex; flex-direction: column; align-items: center; padding: 62px 24px 52px; text-align: center; }
 .tt-empty-icon { display: grid; width: 46px; height: 46px; place-items: center; color: #206267; background: #e8f2f1; border-radius: 50%; }
 .tt-empty-schedule h3 { margin: 16px 0 7px; font-size: 17px; }
@@ -45,6 +48,18 @@
 .tt-schedule-entry strong { overflow-wrap: anywhere; font-size: 13px; font-weight: 600; }
 .tt-schedule-entry > div span { color: #5f6963; font-size: 11px; }
 .tt-entry-break > div { background: #f2f5ef; border-left-color: #8aa88d; }
+.tt-entry-fixed > div { background: #f2edf7; border-left-color: #9b86b3; }
+.tt-remove-commitment { display: grid; width: 31px; height: 31px; align-self: center; place-items: center; color: #79648c; background: #fff; border: 1px solid #e6dfee; border-radius: 7px; cursor: pointer; }
+.tt-remove-commitment:hover { color: #8c3328; background: #fff2ef; border-color: #f3d1ca; }
+.tt-commitment-form { display: flex; flex-direction: column; gap: 12px; margin-top: 17px; padding: 16px; background: #f7f9f6; border: 1px solid #e3e7e1; border-radius: 9px; }
+.tt-commitment-form h3 { margin: 0; font-size: 14px; }
+.tt-commitment-form p { margin: -5px 0 0; color: #68706a; font-size: 11px; line-height: 1.5; }
+.tt-commitment-form label { display: flex; min-width: 0; flex-direction: column; gap: 5px; color: #535e57; font-size: 11px; font-weight: 600; }
+.tt-commitment-form input { height: 36px; padding: 0 9px; color: #242a26; background: #fff; border: 1px solid #dfe4dd; border-radius: 7px; font: inherit; font-size: 13px; }
+.tt-commitment-times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tt-commitment-actions { display: flex; align-items: center; gap: 8px; }
+.tt-cancel-commitment { min-height: 37px; padding: 0 12px; color: #52615a; background: #fff; border: 1px solid #dfe4dd; border-radius: 7px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.tt-commitment-success { margin: 12px 0 0; color: #3d6842; font-size: 12px; line-height: 1.5; }
 .tt-unscheduled { margin-top: 15px; padding-top: 14px; border-top: 1px solid #edf0eb; }
 .tt-unscheduled h3 { margin: 0 0 8px; color: #8a4e38; font-size: 13px; }
 .tt-unscheduled ul { display: flex; flex-direction: column; gap: 9px; margin: 0; padding: 0; list-style: none; }
@@ -69,4 +84,4 @@
 .tt-error button { margin-left: auto; color: inherit; background: none; border: 0; font-weight: 700; cursor: pointer; }
 @media (max-width: 900px) { .tt-workspace { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .tt-settings-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tt-settings-success { grid-column: 1 / -1; } }
-@media (max-width: 620px) { .tt-heading { align-items: flex-start; flex-direction: column; } .tt-heading-actions { width: 100%; } .tt-date-picker { flex: 1; min-width: 0; } .tt-date-picker input { min-width: 0; width: 100%; } .tt-generate-button { flex: 1; } .tt-summary { grid-template-columns: 1fr; } .tt-summary > div { flex-direction: row; align-items: center; justify-content: space-between; padding: 13px 15px; } .tt-summary strong { font-size: 19px; } .tt-timeline-card, .tt-task-card { padding: 15px; } .tt-settings-toggle { align-items: flex-start; flex-direction: column; } .tt-settings-toggle > span:last-child { font-size: 11px; } .tt-settings-form { grid-template-columns: 1fr; } .tt-save-settings, .tt-settings-success { grid-column: 1; } .tt-not-generated, .tt-schedule-status { font-size: 0; gap: 0; padding: 7px; } .tt-empty-schedule { padding: 45px 8px 38px; } }
+@media (max-width: 620px) { .tt-heading { align-items: flex-start; flex-direction: column; } .tt-heading-actions { width: 100%; } .tt-date-picker { flex: 1; min-width: 0; } .tt-date-picker input { min-width: 0; width: 100%; } .tt-generate-button { flex: 1; } .tt-summary { grid-template-columns: 1fr; } .tt-summary > div { flex-direction: row; align-items: center; justify-content: space-between; padding: 13px 15px; } .tt-summary strong { font-size: 19px; } .tt-timeline-card, .tt-task-card { padding: 15px; } .tt-card-heading { flex-direction: column; } .tt-timeline-actions { justify-content: flex-start; } .tt-settings-toggle { align-items: flex-start; flex-direction: column; } .tt-settings-toggle > span:last-child { font-size: 11px; } .tt-settings-form { grid-template-columns: 1fr; } .tt-save-settings, .tt-settings-success { grid-column: 1; } .tt-not-generated, .tt-schedule-status { font-size: 11px; gap: 6px; padding: 6px 9px; } .tt-empty-schedule { padding: 45px 8px 38px; } }

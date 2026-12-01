@@ -4,6 +4,7 @@ import com.tasktide.backend.service.TimetableService;
 import com.tasktide.backend.timetable.TimetableDtos;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -19,6 +20,17 @@ public class TimetableController {
 
     @PostMapping("/generate")
     public TimetableDtos.DayResponse generate(@RequestParam LocalDate date) { return timetableService.generate(date); }
+
+    @PostMapping("/commitments")
+    public TimetableDtos.EntryResponse addCommitment(@Valid @RequestBody TimetableDtos.CommitmentRequest request) {
+        return timetableService.addCommitment(request);
+    }
+
+    @DeleteMapping("/commitments/{id}")
+    public ResponseEntity<Void> deleteCommitment(@PathVariable Long id) {
+        timetableService.deleteCommitment(id);
+        return ResponseEntity.noContent().build();
+    }
 
     @GetMapping("/settings")
     public TimetableDtos.SettingsResponse getSettings() { return timetableService.getSettings(); }

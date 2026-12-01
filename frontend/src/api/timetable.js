@@ -17,6 +17,7 @@ async function request(path, options) {
         }
         throw new Error(message);
     }
+    if (response.status === 204) return null;
     return response.json();
 }
 
@@ -38,4 +39,16 @@ export function saveTimetableSettings(settings) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(settings),
     });
+}
+
+export function addTimetableCommitment(commitment) {
+    return request('/commitments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(commitment),
+    });
+}
+
+export function deleteTimetableCommitment(id) {
+    return request(`/commitments/${id}`, { method: 'DELETE' });
 }

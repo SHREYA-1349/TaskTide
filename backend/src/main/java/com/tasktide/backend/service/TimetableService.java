@@ -11,7 +11,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,6 +66,8 @@ public class TimetableService {
     public TimetableDtos.DayResponse generate(LocalDate date) {
         TimetableSettings settings = getOrCreateSettings();
         entries.deleteByScheduleDateAndGeneratedTrue(date);
+        List<TimetableEntry> commitments = entries.findByScheduleDateOrderByStartTimeAsc(date).stream()
+                .filter(entry -> !entry.isGenerated() && "FIXED".equals(entry.getEntryType())).toList();
         List<Task> openTasks = tasks.findAll().stream()
                 .filter(task -> !"COMPLETED".equals(task.getStatus()))
                 .filter(task -> task.getDueDate() == null || !task.getDueDate().isAfter(date))
@@ -73,38 +77,99 @@ public class TimetableService {
                 .toList();
 
         List<TimetableDtos.UnscheduledTask> unscheduled = new ArrayList<>();
-        LocalTime cursor = settings.getWorkdayStart();
-        int focusMinutes = 0;
-        boolean hasScheduledTask = false;
+        List<Task> estimableTasks = new ArrayList<>();
         for (Task task : openTasks) {
-            Integer duration = task.getEstimatedDurationMinutes();
-            if (duration == null) {
+            if (task.getEstimatedDurationMinutes() == null) {
                 unscheduled.add(new TimetableDtos.UnscheduledTask(task.getId(), task.getTitle(), null, "Add an estimated duration."));
-                continue;
+            } else {
+                estimableTasks.add(task);
             }
+        }
+        Set<Long> scheduledIds = new HashSet<>();
+        int focusMinutes = 0;
+        LocalTime segmentStart = settings.getWorkdayStart();
+        for (TimetableEntry commitment : commitments) {
+            focusMinutes = scheduleSegment(date, segmentStart, commitment.getStartTime(), estimableTasks,
+                    scheduledIds, unscheduled, settings, focusMinutes);
+            segmentStart = commitment.getEndTime();
+        }
+        focusMinutes = scheduleSegment(date, segmentStart, settings.getWorkdayEnd(), estimableTasks,
+                scheduledIds, unscheduled, settings, focusMinutes);
+        for (Task task : estimableTasks) {
+            if (scheduledIds.contains(task.getId()) || unscheduled.stream().anyMatch(item -> item.taskId().equals(task.getId()))) continue;
+            String reason = focusMinutes + task.getEstimatedDurationMinutes() > settings.getDailyFocusLimitMinutes()
+                    ? "Daily focus limit reached." : "Does not fit around fixed commitments in the remaining workday.";
+            unscheduled.add(new TimetableDtos.UnscheduledTask(task.getId(), task.getTitle(), task.getEstimatedDurationMinutes(), reason));
+        }
+        return dayResponse(date, settings, unscheduled, focusMinutes);
+    }
+
+    @Transactional
+    public TimetableDtos.EntryResponse addCommitment(TimetableDtos.CommitmentRequest request) {
+        if (!request.startTime().isBefore(request.endTime())) {
+            throw new IllegalArgumentException("Commitment start must be earlier than its end.");
+        }
+        TimetableSettings settings = getOrCreateSettings();
+        if (request.startTime().isBefore(settings.getWorkdayStart()) || request.endTime().isAfter(settings.getWorkdayEnd())) {
+            throw new IllegalArgumentException("Commitment must fit inside your saved workday.");
+        }
+        List<TimetableEntry> dayEntries = entries.findByScheduleDateOrderByStartTimeAsc(request.scheduleDate());
+        boolean conflict = dayEntries.stream().filter(entry -> !entry.isGenerated() && "FIXED".equals(entry.getEntryType()))
+                .anyMatch(entry -> request.startTime().isBefore(entry.getEndTime()) && request.endTime().isAfter(entry.getStartTime()));
+        if (conflict) throw new IllegalArgumentException("This commitment overlaps another fixed commitment.");
+
+        // A new fixed block invalidates the current generated plan; regeneration will place tasks around it.
+        entries.deleteByScheduleDateAndGeneratedTrue(request.scheduleDate());
+        TimetableEntry entry = new TimetableEntry();
+        entry.setScheduleDate(request.scheduleDate());
+        entry.setStartTime(request.startTime());
+        entry.setEndTime(request.endTime());
+        entry.setEntryType("FIXED");
+        entry.setTitle(request.title().trim());
+        entry.setGenerated(false);
+        return entryResponse(entries.save(entry));
+    }
+
+    @Transactional
+    public void deleteCommitment(Long id) {
+        TimetableEntry entry = entries.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Timetable commitment " + id + " was not found."));
+        if (!"FIXED".equals(entry.getEntryType()) || entry.isGenerated()) {
+            throw new IllegalArgumentException("Only fixed commitments can be deleted with this endpoint.");
+        }
+        entries.delete(entry);
+    }
+
+    private int scheduleSegment(LocalDate date, LocalTime start, LocalTime end, List<Task> candidates,
+                                Set<Long> scheduledIds, List<TimetableDtos.UnscheduledTask> unscheduled,
+                                TimetableSettings settings, int focusMinutes) {
+        LocalTime cursor = start;
+        boolean scheduledInSegment = false;
+        for (Task task : candidates) {
+            if (scheduledIds.contains(task.getId())
+                    || unscheduled.stream().anyMatch(item -> item.taskId().equals(task.getId()))) continue;
+            int duration = task.getEstimatedDurationMinutes();
             if (focusMinutes + duration > settings.getDailyFocusLimitMinutes()) {
                 unscheduled.add(new TimetableDtos.UnscheduledTask(task.getId(), task.getTitle(), duration, "Daily focus limit reached."));
                 continue;
             }
             LocalTime taskStart = cursor;
-            if (hasScheduledTask && settings.getBreakMinutes() > 0) {
-                LocalTime breakEnd = cursor.plusMinutes(settings.getBreakMinutes());
-                if (!breakEnd.plusMinutes(duration).isAfter(settings.getWorkdayEnd())) {
-                    TimetableEntry pause = new TimetableEntry();
-                    pause.setScheduleDate(date);
-                    pause.setStartTime(cursor);
-                    pause.setEndTime(breakEnd);
-                    pause.setEntryType("BREAK");
-                    pause.setTitle("Focus break");
-                    pause.setGenerated(true);
-                    entries.save(pause);
-                    taskStart = breakEnd;
-                }
+            LocalTime breakEnd = cursor;
+            if (scheduledInSegment && settings.getBreakMinutes() > 0) {
+                breakEnd = cursor.plusMinutes(settings.getBreakMinutes());
+                if (!breakEnd.plusMinutes(duration).isAfter(end)) taskStart = breakEnd;
             }
             LocalTime taskEnd = taskStart.plusMinutes(duration);
-            if (taskEnd.isAfter(settings.getWorkdayEnd())) {
-                unscheduled.add(new TimetableDtos.UnscheduledTask(task.getId(), task.getTitle(), duration, "Does not fit in the remaining workday."));
-                continue;
+            if (taskEnd.isAfter(end)) continue;
+            if (taskStart.isAfter(cursor)) {
+                TimetableEntry pause = new TimetableEntry();
+                pause.setScheduleDate(date);
+                pause.setStartTime(cursor);
+                pause.setEndTime(taskStart);
+                pause.setEntryType("BREAK");
+                pause.setTitle("Focus break");
+                pause.setGenerated(true);
+                entries.save(pause);
             }
             TimetableEntry block = new TimetableEntry();
             block.setScheduleDate(date);
@@ -117,9 +182,10 @@ public class TimetableService {
             entries.save(block);
             cursor = taskEnd;
             focusMinutes += duration;
-            hasScheduledTask = true;
+            scheduledIds.add(task.getId());
+            scheduledInSegment = true;
         }
-        return dayResponse(date, settings, unscheduled, focusMinutes);
+        return focusMinutes;
     }
 
     private TimetableDtos.DayResponse dayResponse(LocalDate date, TimetableSettings settings,
