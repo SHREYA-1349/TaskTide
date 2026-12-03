@@ -16,6 +16,7 @@ import CreateAccount from './pages/CreateAccount';
 import Teams from './pages/Teams';
 import Analytics from './pages/Analytics';
 import Achievements from './pages/Achievements';
+import Settings from './pages/Settings';
 
 function RequireAuth({ children }) {
   const { user, loading } = useAuth();
@@ -29,15 +30,6 @@ function GuestOnly({ children }) {
   const { user, loading } = useAuth();
   if (loading) return <div className="auth-route-loading" role="status">Checking your session…</div>;
   return user ? <Navigate to="/" replace /> : children;
-}
-
-function PlaceholderPage({ title }) {
-  return (
-      <section className="placeholder-page">
-        <h1>{title}</h1>
-        <p>This section is under development.</p>
-      </section>
-  );
 }
 
 function App() {
@@ -58,7 +50,7 @@ function App() {
             <Route path="/habits" element={<Navigate to="/goals" replace />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/achievements" element={<Achievements />} />
-            <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
+            <Route path="/settings" element={<Settings />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
