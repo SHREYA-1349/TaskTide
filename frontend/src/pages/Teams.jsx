@@ -3,27 +3,36 @@ import {
     AlertCircle,
     ArrowDownRight,
     ArrowUpRight,
+    CalendarDays,
     Check,
+    CheckCircle2,
     ChevronDown,
-    CircleHelp,
     Clock3,
     FolderKanban,
     MailPlus,
+    Pencil,
     Plus,
     RefreshCw,
     Search,
     ShieldCheck,
+    Timer,
     Trash2,
     UserRound,
     UsersRound,
     X,
 } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
-import { addTeamMember, createTeam, deleteTeam, getTeam, getTeams, removeTeamMember, updateTeam } from '../api/teams';
+import { addTeamMember, createTeam, createTeamWorkItem, deleteTeam, deleteTeamWorkItem, getTeam, getTeamWorkItems, getTeams, removeTeamMember, updateTeam, updateTeamWorkItem, updateTeamWorkItemStatus } from '../api/teams';
 import './Teams.css';
 
 const emptyTeamForm = { name: '', description: '' };
 const emptyMembers = [];
+const emptyWorkItems = [];
+const workStatuses = ['TODO', 'IN_PROGRESS', 'COMPLETED'];
+
+function emptyWorkItem(assigneeUserId = '') {
+    return { title: '', description: '', dueDate: '', estimatedDurationMinutes: '', priority: 'MEDIUM', status: 'TODO', assigneeUserId: String(assigneeUserId || '') };
+}
 
 function formatJoined(value) {
     if (!value) return 'Recently joined';
@@ -34,11 +43,26 @@ function initials(name = '') {
     return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '?';
 }
 
+function formatEffort(minutes) {
+    const hours = Math.floor(minutes / 60);
+    const remaining = minutes % 60;
+    if (hours && remaining) return `${hours}h ${remaining}m`;
+    if (hours) return `${hours}h`;
+    return `${remaining}m`;
+}
+
+function formatDueDate(value) {
+    if (!value) return 'No due date';
+    return `Due ${new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+}
+
 function Teams() {
     const { user } = useAuth();
     const [teams, setTeams] = useState([]);
     const [selectedTeamId, setSelectedTeamId] = useState(null);
     const [detail, setDetail] = useState(null);
+    const [workItems, setWorkItems] = useState(emptyWorkItems);
+    const [workItemsTeamId, setWorkItemsTeamId] = useState(null);
     const [query, setQuery] = useState('');
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -47,6 +71,7 @@ function Teams() {
     const [notice, setNotice] = useState('');
     const [dialog, setDialog] = useState('');
     const [teamForm, setTeamForm] = useState(emptyTeamForm);
+    const [workItemForm, setWorkItemForm] = useState(emptyWorkItem());
     const [email, setEmail] = useState('');
     const [formError, setFormError] = useState('');
 
@@ -76,8 +101,12 @@ function Teams() {
             return undefined;
         }
         let active = true;
-        getTeam(selectedTeamId).then((result) => {
-            if (active) setDetail(result);
+        Promise.all([getTeam(selectedTeamId), getTeamWorkItems(selectedTeamId)]).then(([result, itemResults]) => {
+            if (active) {
+                setDetail(result);
+                setWorkItems(Array.isArray(itemResults) ? itemResults : []);
+                setWorkItemsTeamId(selectedTeamId);
+            }
         }).catch((failure) => {
             if (active) setError(failure.message || 'Could not load this team.');
         });
@@ -87,17 +116,34 @@ function Teams() {
     const selectedDetail = detail?.team?.id === selectedTeamId ? detail : null;
     const members = selectedDetail?.members ?? emptyMembers;
     const selectedTeam = selectedDetail?.team || null;
+    const selectedWorkItems = workItemsTeamId === selectedTeamId ? workItems : emptyWorkItems;
+    const openWorkItems = selectedWorkItems.filter((item) => item.status !== 'COMPLETED');
+    const completedWorkCount = selectedWorkItems.length - openWorkItems.length;
+    const estimatedOpenMinutes = openWorkItems.reduce((sum, item) => sum + (item.estimatedDurationMinutes || 0), 0);
+    const unestimatedOpenCount = openWorkItems.filter((item) => item.estimatedDurationMinutes == null).length;
+    const isWorkLoading = selectedTeamId != null && workItemsTeamId !== selectedTeamId;
     const visibleMembers = useMemo(() => {
         const term = query.trim().toLocaleLowerCase();
         if (!term) return members;
         return members.filter((member) => `${member.fullName} ${member.email} ${member.role}`.toLocaleLowerCase().includes(term));
     }, [members, query]);
     const totalMembers = teams.reduce((sum, team) => sum + (team.memberCount || 0), 0);
-    const ownerTeamCount = teams.filter((team) => team.currentUserOwner).length;
+    const refreshSelectedTeam = async () => {
+        if (selectedTeamId == null) return;
+        const [teamData, itemResults] = await Promise.all([getTeam(selectedTeamId), getTeamWorkItems(selectedTeamId)]);
+        setDetail(teamData);
+        setWorkItems(Array.isArray(itemResults) ? itemResults : []);
+        setWorkItemsTeamId(selectedTeamId);
+    };
 
     const refresh = async () => {
         setRefreshing(true);
         await loadTeams(false);
+        try {
+            await refreshSelectedTeam();
+        } catch (failure) {
+            setError(failure.message || 'Could not refresh this team.');
+        }
     };
 
     const openCreate = () => {
@@ -117,6 +163,21 @@ function Teams() {
         setEmail('');
         setFormError('');
         setDialog('member');
+    };
+
+    const openWorkItem = (item = null) => {
+        setWorkItemForm(item ? {
+            id: item.id,
+            title: item.title || '',
+            description: item.description || '',
+            dueDate: item.dueDate || '',
+            estimatedDurationMinutes: item.estimatedDurationMinutes ?? '',
+            priority: item.priority || 'MEDIUM',
+            status: item.status || 'TODO',
+            assigneeUserId: String(item.assigneeUserId),
+        } : emptyWorkItem(user?.id));
+        setFormError('');
+        setDialog(item ? 'work-item-edit' : 'work-item-create');
     };
 
     const saveTeam = async (event) => {
@@ -152,7 +213,7 @@ function Teams() {
             setNotice(`${email.trim()} was added to the team.`);
             setDialog('');
             await loadTeams(false);
-            setDetail(await getTeam(selectedTeamId));
+            await refreshSelectedTeam();
         } catch (failure) {
             setFormError(failure.message || 'Could not add this member.');
         } finally {
@@ -167,7 +228,7 @@ function Teams() {
             await removeTeamMember(selectedTeamId, member.userId);
             setNotice(`${member.fullName} was removed from the team.`);
             await loadTeams(false);
-            setDetail(await getTeam(selectedTeamId));
+            await refreshSelectedTeam();
         } catch (failure) {
             setError(failure.message || 'Could not remove this member.');
         }
@@ -187,6 +248,68 @@ function Teams() {
         }
     };
 
+    const saveWorkItem = async (event) => {
+        event.preventDefault();
+        setSaving(true);
+        setFormError('');
+        const payload = {
+            title: workItemForm.title.trim(),
+            description: workItemForm.description.trim(),
+            dueDate: workItemForm.dueDate || null,
+            estimatedDurationMinutes: workItemForm.estimatedDurationMinutes === '' ? null : Number(workItemForm.estimatedDurationMinutes),
+            priority: workItemForm.priority,
+            status: workItemForm.status,
+            assigneeUserId: Number(workItemForm.assigneeUserId),
+        };
+        try {
+            if (dialog === 'work-item-edit') {
+                await updateTeamWorkItem(selectedTeamId, workItemForm.id, payload);
+                setNotice('Team work item updated.');
+            } else {
+                await createTeamWorkItem(selectedTeamId, payload);
+                setNotice('Team work item created.');
+            }
+            setDialog('');
+            await refreshSelectedTeam();
+        } catch (failure) {
+            setFormError(failure.message || 'Could not save this work item.');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const changeWorkStatus = async (item, status) => {
+        setError('');
+        try {
+            const updated = await updateTeamWorkItemStatus(selectedTeamId, item.id, status);
+            setWorkItems((current) => current.map((workItem) => workItem.id === updated.id ? updated : workItem));
+            setNotice(`“${item.title}” marked ${status.replaceAll('_', ' ').toLowerCase()}.`);
+        } catch (failure) {
+            setError(failure.message || 'Could not update work item status.');
+        }
+    };
+
+    const removeWorkItem = async (item) => {
+        if (!window.confirm(`Delete “${item.title}” from this team?`)) return;
+        setError('');
+        try {
+            await deleteTeamWorkItem(selectedTeamId, item.id);
+            setWorkItems((current) => current.filter((workItem) => workItem.id !== item.id));
+            setNotice('Team work item deleted.');
+        } catch (failure) {
+            setError(failure.message || 'Could not delete this work item.');
+        }
+    };
+
+    const memberWorkload = (userId) => {
+        const assigned = selectedWorkItems.filter((item) => item.assigneeUserId === userId && item.status !== 'COMPLETED');
+        const minutes = assigned.reduce((sum, item) => sum + (item.estimatedDurationMinutes || 0), 0);
+        return { count: assigned.length, minutes };
+    };
+
+    const canManageWorkItem = (item) => selectedTeam?.currentUserOwner || item.createdByUserId === user?.id;
+    const canChangeWorkStatus = (item) => canManageWorkItem(item) || item.assigneeUserId === user?.id;
+
     return (
         <section className="teams-page">
             <div className="teams-breadcrumb"><span>My Workspace</span><span>/</span><strong>Teams</strong></div>
@@ -205,8 +328,8 @@ function Teams() {
             <section className="teams-stats" aria-label="Team overview">
                 <article className="teams-stat-card"><div className="teams-stat-top"><span>Your teams</span><FolderKanban size={18} /></div><strong>{loading ? '—' : teams.length}</strong><small>Teams you belong to</small></article>
                 <article className="teams-stat-card"><div className="teams-stat-top"><span>Team memberships</span><UsersRound size={18} /></div><strong>{loading ? '—' : totalMembers}</strong><small>Memberships across your teams</small></article>
-                <article className="teams-stat-card"><div className="teams-stat-top"><span>Teams you own</span><ShieldCheck size={18} /></div><strong>{loading ? '—' : ownerTeamCount}</strong><small>Owner permissions apply to team settings</small></article>
-                <article className="teams-stat-card teams-stat-note"><div className="teams-stat-top"><span>Workload insights</span><CircleHelp size={18} /></div><strong>Not connected</strong><small>Task assignments and shared schedules aren’t part of Teams yet.</small></article>
+                <article className="teams-stat-card"><div className="teams-stat-top"><span>Open team work</span><FolderKanban size={18} /></div><strong>{isWorkLoading ? '—' : openWorkItems.length}</strong><small>{selectedTeam ? `Assigned work in ${selectedTeam.name}` : 'Select a team to view assigned work'}</small></article>
+                <article className="teams-stat-card"><div className="teams-stat-top"><span>Estimated open effort</span><Timer size={18} /></div><strong>{isWorkLoading || !selectedTeam ? '—' : formatEffort(estimatedOpenMinutes)}</strong><small>{unestimatedOpenCount ? `${unestimatedOpenCount} open item${unestimatedOpenCount === 1 ? '' : 's'} need an estimate` : 'Sum of saved estimates for open work'}</small></article>
             </section>
 
             <div className="teams-workspace">
@@ -240,9 +363,38 @@ function Teams() {
                                     {selectedTeam.currentUserOwner && member.role !== 'OWNER' && <button className="teams-remove-button" type="button" onClick={() => void removeMember(member)} aria-label={`Remove ${member.fullName} from team`} title="Remove member"><Trash2 size={16} /></button>}
                                 </div>
                                 <div className="teams-member-meta"><span><Clock3 size={14} />{formatJoined(member.joinedAt)}</span><span>{member.role === 'OWNER' ? 'Team administrator' : 'Team member'}</span></div>
+                                <div className="teams-member-workload"><span><FolderKanban size={14} />{isWorkLoading ? 'Loading assigned work…' : `${memberWorkload(member.userId).count} open item${memberWorkload(member.userId).count === 1 ? '' : 's'}`}</span><strong>{isWorkLoading ? '—' : formatEffort(memberWorkload(member.userId).minutes)}</strong></div>
                             </article>)}
                         </div>}
                     </section>
+
+                    {selectedTeam && <section className="teams-panel teams-work-items-panel">
+                        <div className="teams-panel-heading">
+                            <div><h2>Assigned team work</h2><p>Only work items created for this team appear here; personal tasks stay private.</p></div>
+                            <button className="teams-primary-button" type="button" onClick={() => openWorkItem()}><Plus size={16} /> Add work item</button>
+                        </div>
+                        {isWorkLoading && <div className="teams-state"><span className="teams-loader" />Loading assigned work…</div>}
+                        {!isWorkLoading && selectedWorkItems.length === 0 && <div className="teams-work-empty"><span className="teams-empty-icon"><FolderKanban size={21} /></span><div><strong>No team work items yet</strong><p>Create a shared item and assign it to a team member.</p></div></div>}
+                        {!isWorkLoading && selectedWorkItems.length > 0 && <>
+                            <div className="teams-work-summary"><span><CheckCircle2 size={15} />{completedWorkCount} completed</span><span><Timer size={15} />{unestimatedOpenCount} open without estimates</span></div>
+                            <div className="teams-work-list">{selectedWorkItems.map((item) => {
+                                const canManage = canManageWorkItem(item);
+                                const canUpdateStatus = canChangeWorkStatus(item);
+                                return <article className="teams-work-item" key={item.id}>
+                                    <div className="teams-work-item-main">
+                                        <span className={`teams-work-status-dot teams-status-${item.status.toLowerCase()}`} aria-hidden="true" />
+                                        <div className="teams-work-item-copy"><h3>{item.title}</h3>{item.description && <p>{item.description}</p>}<div className="teams-work-item-meta"><span><UserRound size={13} />{item.assigneeName}</span><span><CalendarDays size={13} />{formatDueDate(item.dueDate)}</span><span><Timer size={13} />{item.estimatedDurationMinutes == null ? 'No estimate' : formatEffort(item.estimatedDurationMinutes)}</span></div></div>
+                                    </div>
+                                    <div className="teams-work-item-actions">
+                                        <span className={`teams-priority-badge teams-priority-${item.priority.toLowerCase()}`}>{item.priority}</span>
+                                        <select aria-label={`Status for ${item.title}`} value={item.status} disabled={!canUpdateStatus} onChange={(event) => void changeWorkStatus(item, event.target.value)}>{workStatuses.map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}</select>
+                                        {canManage && <button className="teams-work-action" type="button" aria-label={`Edit ${item.title}`} title="Edit work item" onClick={() => openWorkItem(item)}><Pencil size={14} /></button>}
+                                        {canManage && <button className="teams-work-action teams-work-delete" type="button" aria-label={`Delete ${item.title}`} title="Delete work item" onClick={() => void removeWorkItem(item)}><Trash2 size={14} /></button>}
+                                    </div>
+                                </article>;
+                            })}</div>
+                        </>}
+                    </section>}
 
                     {selectedTeam && <div className="teams-roster-actions">
                         {selectedTeam.currentUserOwner && <button className="teams-secondary-button" type="button" onClick={openAddMember}><MailPlus size={17} /> Add existing member</button>}
@@ -260,9 +412,10 @@ function Teams() {
 
                     <section className="teams-panel teams-side-panel teams-guidance-panel">
                         <div className="teams-side-title"><span className="teams-side-icon"><ArrowUpRight size={18} /></span><div><h2>Workload orchestration</h2><span>Next collaboration layer</span></div></div>
-                        <p>Shared task assignment, capacity summaries, focus-window sync, and activity history need their own data model and APIs. They won’t be shown as sample metrics.</p>
+                        <p>Team work and saved estimates now use real records. Capacity percentages, burnout risk, focus-window sync, and activity history need additional shared availability data.</p>
                         <div className="teams-roadmap-item"><span><Check size={13} /></span>Persistent teams and membership</div>
-                        <div className="teams-roadmap-item teams-roadmap-pending"><span><ArrowDownRight size={13} /></span>Shared assignments and workload data</div>
+                        <div className="teams-roadmap-item"><span><Check size={13} /></span>Team-assigned work and estimates</div>
+                        <div className="teams-roadmap-item teams-roadmap-pending"><span><ArrowDownRight size={13} /></span>Member capacity and shared schedule</div>
                     </section>
 
                     <section className="teams-panel teams-tips-panel"><div><UserRound size={16} /><strong>Adding someone</strong></div><p>They must already have a Task Tide account. Add the email address associated with that account.</p></section>
@@ -273,7 +426,18 @@ function Teams() {
             {dialog && <div className="teams-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDialog(''); }}>
                 <section className="teams-modal" role="dialog" aria-modal="true" aria-labelledby="teams-dialog-title">
                     <button className="teams-modal-close" type="button" aria-label="Close dialog" onClick={() => setDialog('')}><X size={18} /></button>
-                    {dialog === 'member' ? <>
+                    {dialog === 'work-item-create' || dialog === 'work-item-edit' ? <>
+                        <span className="teams-modal-icon"><FolderKanban size={20} /></span><h2 id="teams-dialog-title">{dialog === 'work-item-create' ? 'Add team work' : 'Edit team work'}</h2><p>This item is visible to members of {selectedTeam?.name}. Personal tasks are not shared.</p>
+                        <form onSubmit={saveWorkItem}>
+                            <label htmlFor="teams-work-title">Title</label><input id="teams-work-title" required maxLength={150} autoFocus value={workItemForm.title} onChange={(event) => setWorkItemForm((current) => ({ ...current, title: event.target.value }))} placeholder="What needs to be done?" />
+                            <label htmlFor="teams-work-description">Description <span>(optional)</span></label><textarea id="teams-work-description" rows="2" maxLength={1000} value={workItemForm.description} onChange={(event) => setWorkItemForm((current) => ({ ...current, description: event.target.value }))} placeholder="Add useful context for the team" />
+                            <div className="teams-form-grid"><div><label htmlFor="teams-work-assignee">Assignee</label><select id="teams-work-assignee" required value={workItemForm.assigneeUserId} onChange={(event) => setWorkItemForm((current) => ({ ...current, assigneeUserId: event.target.value }))}>{members.map((member) => <option key={member.userId} value={member.userId}>{member.fullName}</option>)}</select></div><div><label htmlFor="teams-work-estimate">Estimate in minutes <span>(optional)</span></label><input id="teams-work-estimate" type="number" min="5" max="1440" step="5" value={workItemForm.estimatedDurationMinutes} onChange={(event) => setWorkItemForm((current) => ({ ...current, estimatedDurationMinutes: event.target.value }))} placeholder="60" /></div></div>
+                            <div className="teams-form-grid"><div><label htmlFor="teams-work-due">Due date <span>(optional)</span></label><input id="teams-work-due" type="date" value={workItemForm.dueDate} onChange={(event) => setWorkItemForm((current) => ({ ...current, dueDate: event.target.value }))} /></div><div><label htmlFor="teams-work-priority">Priority</label><select id="teams-work-priority" value={workItemForm.priority} onChange={(event) => setWorkItemForm((current) => ({ ...current, priority: event.target.value }))}>{['LOW', 'MEDIUM', 'HIGH'].map((priority) => <option key={priority} value={priority}>{priority}</option>)}</select></div></div>
+                            <label htmlFor="teams-work-status">Status</label><select id="teams-work-status" value={workItemForm.status} onChange={(event) => setWorkItemForm((current) => ({ ...current, status: event.target.value }))}>{workStatuses.map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}</select>
+                            {formError && <div className="teams-form-error" role="alert"><AlertCircle size={15} />{formError}</div>}
+                            <div className="teams-modal-actions"><button className="teams-secondary-button" type="button" onClick={() => setDialog('')}>Cancel</button><button className="teams-primary-button" type="submit" disabled={saving || members.length === 0}>{saving ? 'Saving…' : dialog === 'work-item-create' ? 'Create work item' : 'Save changes'}</button></div>
+                        </form>
+                    </> : dialog === 'member' ? <>
                         <span className="teams-modal-icon"><MailPlus size={20} /></span><h2 id="teams-dialog-title">Add a team member</h2><p>Enter the email address of an existing Task Tide account.</p>
                         <form onSubmit={submitMember}>
                             <label htmlFor="teams-member-email">Account email</label><input id="teams-member-email" type="email" required maxLength={254} autoComplete="email" placeholder="name@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />

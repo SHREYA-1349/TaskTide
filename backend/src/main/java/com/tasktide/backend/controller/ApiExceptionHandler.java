@@ -11,6 +11,8 @@ import com.tasktide.backend.service.DuplicateHabitCompletionException;
 import com.tasktide.backend.service.TeamConflictException;
 import com.tasktide.backend.service.TeamNotFoundException;
 import com.tasktide.backend.service.TeamPermissionException;
+import com.tasktide.backend.service.TeamWorkItemNotFoundException;
+import com.tasktide.backend.service.TeamWorkItemPermissionException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -45,8 +47,8 @@ public class ApiExceptionHandler {
         return errorResponse(HttpStatus.CONFLICT, exception.getMessage());
     }
 
-    @ExceptionHandler(TeamNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleTeamNotFound(TeamNotFoundException exception) {
+    @ExceptionHandler({TeamNotFoundException.class, TeamWorkItemNotFoundException.class})
+    public ResponseEntity<Map<String, Object>> handleTeamNotFound(RuntimeException exception) {
         return errorResponse(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
@@ -57,6 +59,11 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(TeamPermissionException.class)
     public ResponseEntity<Map<String, Object>> handleTeamPermission(TeamPermissionException exception) {
+        return errorResponse(HttpStatus.FORBIDDEN, exception.getMessage());
+    }
+
+    @ExceptionHandler(TeamWorkItemPermissionException.class)
+    public ResponseEntity<Map<String, Object>> handleTeamWorkItemPermission(TeamWorkItemPermissionException exception) {
         return errorResponse(HttpStatus.FORBIDDEN, exception.getMessage());
     }
 

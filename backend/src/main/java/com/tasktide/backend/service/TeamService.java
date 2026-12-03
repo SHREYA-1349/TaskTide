@@ -3,6 +3,7 @@ package com.tasktide.backend.service;
 import com.tasktide.backend.repository.AppUserRepository;
 import com.tasktide.backend.repository.TeamMembershipRepository;
 import com.tasktide.backend.repository.TeamRepository;
+import com.tasktide.backend.repository.TeamWorkItemRepository;
 import com.tasktide.backend.team.Team;
 import com.tasktide.backend.team.TeamDtos;
 import com.tasktide.backend.team.TeamMembership;
@@ -19,13 +20,16 @@ public class TeamService {
 
     private final TeamRepository teams;
     private final TeamMembershipRepository memberships;
+    private final TeamWorkItemRepository workItems;
     private final AppUserRepository users;
     private final CurrentUserService currentUser;
 
     public TeamService(TeamRepository teams, TeamMembershipRepository memberships,
+                       TeamWorkItemRepository workItems,
                        AppUserRepository users, CurrentUserService currentUser) {
         this.teams = teams;
         this.memberships = memberships;
+        this.workItems = workItems;
         this.users = users;
         this.currentUser = currentUser;
     }
@@ -65,6 +69,7 @@ public class TeamService {
     public void delete(Long teamId) {
         Long userId = currentUser.getUserId();
         Team team = requireOwner(teamId, userId).getTeam();
+        workItems.deleteByTeam_Id(teamId);
         memberships.deleteByTeam_Id(teamId);
         teams.delete(team);
     }
@@ -99,6 +104,9 @@ public class TeamService {
         }
         if (!memberships.existsByTeam_IdAndUser_Id(teamId, memberUserId)) {
             throw new TeamNotFoundException(teamId);
+        }
+        if (workItems.countByTeam_IdAndAssignee_IdAndStatusNot(teamId, memberUserId, "COMPLETED") > 0) {
+            throw new TeamConflictException("Reassign or complete this member's open work items before removing them.");
         }
         memberships.deleteByTeam_IdAndUser_Id(teamId, memberUserId);
     }

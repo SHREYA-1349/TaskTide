@@ -29,3 +29,28 @@ export function addTeamMember(teamId, email) {
 export function removeTeamMember(teamId, userId) {
     return apiRequest(`${API_URL}/${teamId}/members/${userId}`, { method: 'DELETE' });
 }
+export function getTeamWorkItems(teamId) { return apiRequest(`${API_URL}/${teamId}/work-items`); }
+export function createTeamWorkItem(teamId, workItem) {
+    return apiRequest(`${API_URL}/${teamId}/work-items`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(workItem),
+    });
+}
+export function updateTeamWorkItem(teamId, workItemId, workItem) {
+    return apiRequest(`${API_URL}/${teamId}/work-items/${workItemId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(workItem),
+    });
+}
+export function updateTeamWorkItemStatus(teamId, workItemId, status) {
+    return apiRequest(`${API_URL}/${teamId}/work-items/${workItemId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+    });
+}
+export function deleteTeamWorkItem(teamId, workItemId) {
+    return apiRequest(`${API_URL}/${teamId}/work-items/${workItemId}`, { method: 'DELETE' });
+}
