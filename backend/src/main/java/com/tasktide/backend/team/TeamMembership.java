@@ -36,6 +36,9 @@ public class TeamMembership {
     @Column(nullable = false, updatable = false)
     private LocalDateTime joinedAt;
 
+    @Column(name = "weekly_capacity_minutes")
+    private Integer weeklyCapacityMinutes;
+
     protected TeamMembership() { }
 
     public TeamMembership(Team team, AppUser user, String role) {
@@ -52,4 +55,6 @@ public class TeamMembership {
     public AppUser getUser() { return user; }
     public String getRole() { return role; }
     public LocalDateTime getJoinedAt() { return joinedAt; }
+    public Integer getWeeklyCapacityMinutes() { return weeklyCapacityMinutes; }
+    public void setWeeklyCapacityMinutes(Integer value) { weeklyCapacityMinutes = value; }
 }

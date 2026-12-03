@@ -68,4 +68,16 @@ public class TeamController {
         teamService.removeMember(teamId, memberUserId);
         return ResponseEntity.noContent().build();
     }
+
+    @PutMapping("/{teamId}/members/me/capacity")
+    public TeamDtos.MemberResponse updateMyCapacity(@PathVariable Long teamId,
+                                                     @Valid @RequestBody TeamDtos.CapacityRequest request) {
+        return teamService.updateMyCapacity(teamId, request);
+    }
+
+    @DeleteMapping("/{teamId}/members/me/capacity")
+    public ResponseEntity<Void> clearMyCapacity(@PathVariable Long teamId) {
+        teamService.clearMyCapacity(teamId);
+        return ResponseEntity.noContent().build();
+    }
 }

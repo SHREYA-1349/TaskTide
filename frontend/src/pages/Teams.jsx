@@ -22,7 +22,7 @@ import {
     X,
 } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
-import { addTeamMember, createTeam, createTeamWorkItem, deleteTeam, deleteTeamWorkItem, getTeam, getTeamWorkItems, getTeams, removeTeamMember, updateTeam, updateTeamWorkItem, updateTeamWorkItemStatus } from '../api/teams';
+import { addTeamMember, clearTeamCapacity, createTeam, createTeamWorkItem, deleteTeam, deleteTeamWorkItem, getTeam, getTeamWorkItems, getTeams, removeTeamMember, shareTeamCapacity, updateTeam, updateTeamWorkItem, updateTeamWorkItemStatus } from '../api/teams';
 import './Teams.css';
 
 const emptyTeamForm = { name: '', description: '' };
@@ -56,6 +56,10 @@ function formatDueDate(value) {
     return `Due ${new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
 }
 
+function localDateKey(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 function Teams() {
     const { user } = useAuth();
     const [teams, setTeams] = useState([]);
@@ -73,6 +77,9 @@ function Teams() {
     const [teamForm, setTeamForm] = useState(emptyTeamForm);
     const [workItemForm, setWorkItemForm] = useState(emptyWorkItem());
     const [email, setEmail] = useState('');
+    const [capacityDraft, setCapacityDraft] = useState('');
+    const [capacitySaving, setCapacitySaving] = useState(false);
+    const [capacityDateRange, setCapacityDateRange] = useState({ today: '', end: '' });
     const [formError, setFormError] = useState('');
 
     const loadTeams = useCallback(async (showLoader = true) => {
@@ -106,12 +113,26 @@ function Teams() {
                 setDetail(result);
                 setWorkItems(Array.isArray(itemResults) ? itemResults : []);
                 setWorkItemsTeamId(selectedTeamId);
+                const ownMembership = result.members.find((member) => member.userId === user?.id);
+                setCapacityDraft(ownMembership?.weeklyCapacityMinutes == null ? '' : String(ownMembership.weeklyCapacityMinutes / 60));
             }
         }).catch((failure) => {
             if (active) setError(failure.message || 'Could not load this team.');
         });
         return () => { active = false; };
-    }, [selectedTeamId]);
+    }, [selectedTeamId, user?.id]);
+
+    useEffect(() => {
+        const updateDateRange = () => {
+            const today = new Date();
+            const end = new Date(today);
+            end.setDate(end.getDate() + 6);
+            setCapacityDateRange({ today: localDateKey(today), end: localDateKey(end) });
+        };
+        updateDateRange();
+        const interval = window.setInterval(updateDateRange, 60 * 60 * 1000);
+        return () => window.clearInterval(interval);
+    }, []);
 
     const selectedDetail = detail?.team?.id === selectedTeamId ? detail : null;
     const members = selectedDetail?.members ?? emptyMembers;
@@ -122,6 +143,17 @@ function Teams() {
     const estimatedOpenMinutes = openWorkItems.reduce((sum, item) => sum + (item.estimatedDurationMinutes || 0), 0);
     const unestimatedOpenCount = openWorkItems.filter((item) => item.estimatedDurationMinutes == null).length;
     const isWorkLoading = selectedTeamId != null && workItemsTeamId !== selectedTeamId;
+    const currentMember = members.find((member) => member.userId === user?.id) || null;
+    const sharedCapacityMembers = members.filter((member) => member.weeklyCapacityMinutes != null);
+    const sharedCapacityMinutes = sharedCapacityMembers.reduce((sum, member) => sum + member.weeklyCapacityMinutes, 0);
+    const workDueSoon = openWorkItems.filter((item) => item.dueDate && item.dueDate >= capacityDateRange.today && item.dueDate <= capacityDateRange.end);
+    const dueSoonUnestimatedCount = workDueSoon.filter((item) => item.estimatedDurationMinutes == null).length;
+    const dueSoonMinutes = workDueSoon.reduce((sum, item) => sum + (item.estimatedDurationMinutes || 0), 0);
+    const allMembersSharedCapacity = members.length > 0 && sharedCapacityMembers.length === members.length;
+    const capacityForecastPercent = allMembersSharedCapacity && sharedCapacityMinutes > 0 && dueSoonUnestimatedCount === 0
+        ? Math.round((dueSoonMinutes / sharedCapacityMinutes) * 100)
+        : null;
+    const undatedOpenCount = openWorkItems.filter((item) => !item.dueDate).length;
     const visibleMembers = useMemo(() => {
         const term = query.trim().toLocaleLowerCase();
         if (!term) return members;
@@ -134,6 +166,8 @@ function Teams() {
         setDetail(teamData);
         setWorkItems(Array.isArray(itemResults) ? itemResults : []);
         setWorkItemsTeamId(selectedTeamId);
+        const ownMembership = teamData.members.find((member) => member.userId === user?.id);
+        setCapacityDraft(ownMembership?.weeklyCapacityMinutes == null ? '' : String(ownMembership.weeklyCapacityMinutes / 60));
     };
 
     const refresh = async () => {
@@ -301,6 +335,40 @@ function Teams() {
         }
     };
 
+    const saveCapacity = async (event) => {
+        event.preventDefault();
+        const hours = Number(capacityDraft);
+        if (!Number.isFinite(hours) || hours < 0 || hours > 60) {
+            setError('Enter a weekly team capacity from 0 to 60 hours.');
+            return;
+        }
+        setCapacitySaving(true);
+        setError('');
+        try {
+            await shareTeamCapacity(selectedTeamId, Math.round(hours * 60));
+            setNotice('Your weekly team capacity is now shared with this team.');
+            await refreshSelectedTeam();
+        } catch (failure) {
+            setError(failure.message || 'Could not share your capacity.');
+        } finally {
+            setCapacitySaving(false);
+        }
+    };
+
+    const stopSharingCapacity = async () => {
+        setCapacitySaving(true);
+        setError('');
+        try {
+            await clearTeamCapacity(selectedTeamId);
+            setNotice('Your weekly team capacity is no longer shared.');
+            await refreshSelectedTeam();
+        } catch (failure) {
+            setError(failure.message || 'Could not clear your shared capacity.');
+        } finally {
+            setCapacitySaving(false);
+        }
+    };
+
     const memberWorkload = (userId) => {
         const assigned = selectedWorkItems.filter((item) => item.assigneeUserId === userId && item.status !== 'COMPLETED');
         const minutes = assigned.reduce((sum, item) => sum + (item.estimatedDurationMinutes || 0), 0);
@@ -330,6 +398,7 @@ function Teams() {
                 <article className="teams-stat-card"><div className="teams-stat-top"><span>Team memberships</span><UsersRound size={18} /></div><strong>{loading ? '—' : totalMembers}</strong><small>Memberships across your teams</small></article>
                 <article className="teams-stat-card"><div className="teams-stat-top"><span>Open team work</span><FolderKanban size={18} /></div><strong>{isWorkLoading ? '—' : openWorkItems.length}</strong><small>{selectedTeam ? `Assigned work in ${selectedTeam.name}` : 'Select a team to view assigned work'}</small></article>
                 <article className="teams-stat-card"><div className="teams-stat-top"><span>Estimated open effort</span><Timer size={18} /></div><strong>{isWorkLoading || !selectedTeam ? '—' : formatEffort(estimatedOpenMinutes)}</strong><small>{unestimatedOpenCount ? `${unestimatedOpenCount} open item${unestimatedOpenCount === 1 ? '' : 's'} need an estimate` : 'Sum of saved estimates for open work'}</small></article>
+                <article className="teams-stat-card"><div className="teams-stat-top"><span>Shared weekly capacity</span><Clock3 size={18} /></div><strong>{isWorkLoading || !selectedTeam ? '—' : sharedCapacityMembers.length ? formatEffort(sharedCapacityMinutes) : 'Not shared'}</strong><small>{selectedTeam ? `${sharedCapacityMembers.length} of ${members.length} members opted in` : 'Capacity is optional and team-specific'}</small></article>
             </section>
 
             <div className="teams-workspace">
@@ -363,7 +432,7 @@ function Teams() {
                                     {selectedTeam.currentUserOwner && member.role !== 'OWNER' && <button className="teams-remove-button" type="button" onClick={() => void removeMember(member)} aria-label={`Remove ${member.fullName} from team`} title="Remove member"><Trash2 size={16} /></button>}
                                 </div>
                                 <div className="teams-member-meta"><span><Clock3 size={14} />{formatJoined(member.joinedAt)}</span><span>{member.role === 'OWNER' ? 'Team administrator' : 'Team member'}</span></div>
-                                <div className="teams-member-workload"><span><FolderKanban size={14} />{isWorkLoading ? 'Loading assigned work…' : `${memberWorkload(member.userId).count} open item${memberWorkload(member.userId).count === 1 ? '' : 's'}`}</span><strong>{isWorkLoading ? '—' : formatEffort(memberWorkload(member.userId).minutes)}</strong></div>
+                                <div className="teams-member-workload"><span><FolderKanban size={14} />{isWorkLoading ? 'Loading assigned work…' : `${memberWorkload(member.userId).count} open item${memberWorkload(member.userId).count === 1 ? '' : 's'} · ${formatEffort(memberWorkload(member.userId).minutes)}`}</span><strong>{member.weeklyCapacityMinutes == null ? 'Capacity not shared' : `${formatEffort(member.weeklyCapacityMinutes)} / wk`}</strong></div>
                             </article>)}
                         </div>}
                     </section>
@@ -376,7 +445,7 @@ function Teams() {
                         {isWorkLoading && <div className="teams-state"><span className="teams-loader" />Loading assigned work…</div>}
                         {!isWorkLoading && selectedWorkItems.length === 0 && <div className="teams-work-empty"><span className="teams-empty-icon"><FolderKanban size={21} /></span><div><strong>No team work items yet</strong><p>Create a shared item and assign it to a team member.</p></div></div>}
                         {!isWorkLoading && selectedWorkItems.length > 0 && <>
-                            <div className="teams-work-summary"><span><CheckCircle2 size={15} />{completedWorkCount} completed</span><span><Timer size={15} />{unestimatedOpenCount} open without estimates</span></div>
+                            <div className="teams-work-summary"><span><CheckCircle2 size={15} />{completedWorkCount} completed</span><span><Timer size={15} />{unestimatedOpenCount} open without estimates</span><span><CalendarDays size={15} />{workDueSoon.length} due in 7 days</span></div>
                             <div className="teams-work-list">{selectedWorkItems.map((item) => {
                                 const canManage = canManageWorkItem(item);
                                 const canUpdateStatus = canChangeWorkStatus(item);
@@ -410,12 +479,28 @@ function Teams() {
                         {selectedTeam?.currentUserOwner && <button className="teams-primary-button teams-wide-button" type="button" onClick={openAddMember}><MailPlus size={17} /> Add an existing member</button>}
                     </section>
 
+                    {selectedTeam && <section className="teams-panel teams-side-panel teams-capacity-panel">
+                        <div className="teams-side-title"><span className="teams-side-icon"><Clock3 size={18} /></span><div><h2>Weekly team capacity</h2><span>{formatEffort(sharedCapacityMinutes)} shared by {sharedCapacityMembers.length}/{members.length} members</span></div></div>
+                        <p>Share only the hours you can spend on this team each week. This doesn’t expose your personal timetable.</p>
+                        {capacityForecastPercent == null
+                            ? <div className="teams-capacity-forecast"><strong>Forecast needs complete data</strong><span>{!allMembersSharedCapacity ? `Waiting for ${members.length - sharedCapacityMembers.length} more member${members.length - sharedCapacityMembers.length === 1 ? '' : 's'} to share capacity.` : dueSoonUnestimatedCount ? `${dueSoonUnestimatedCount} item${dueSoonUnestimatedCount === 1 ? '' : 's'} due this week need an estimate.` : 'Share more than 0 hours to calculate utilization.'}</span></div>
+                            : <div className="teams-capacity-forecast"><strong>{capacityForecastPercent}% of shared capacity</strong><span>{formatEffort(dueSoonMinutes)} estimated on items due in the next 7 days.</span></div>}
+                        {undatedOpenCount > 0 && <p className="teams-capacity-note">{undatedOpenCount} open item{undatedOpenCount === 1 ? ' has' : 's have'} no due date and isn’t included in the 7-day estimate.</p>}
+                        <form className="teams-capacity-form" onSubmit={saveCapacity}>
+                            <label htmlFor="teams-weekly-capacity">Your available team hours per week</label>
+                            <div className="teams-capacity-input-row"><input id="teams-weekly-capacity" type="number" min="0" max="60" step="0.25" required value={capacityDraft} onChange={(event) => setCapacityDraft(event.target.value)} /><span>hours / week</span></div>
+                            <button className="teams-primary-button teams-wide-button" type="submit" disabled={capacitySaving || capacityDraft === ''}>{capacitySaving ? 'Saving…' : currentMember?.weeklyCapacityMinutes == null ? 'Share capacity' : 'Update shared capacity'}</button>
+                            {currentMember?.weeklyCapacityMinutes != null && <button className="teams-capacity-clear" type="button" onClick={() => void stopSharingCapacity()} disabled={capacitySaving}>Stop sharing capacity</button>}
+                        </form>
+                    </section>}
+
                     <section className="teams-panel teams-side-panel teams-guidance-panel">
                         <div className="teams-side-title"><span className="teams-side-icon"><ArrowUpRight size={18} /></span><div><h2>Workload orchestration</h2><span>Next collaboration layer</span></div></div>
-                        <p>Team work and saved estimates now use real records. Capacity percentages, burnout risk, focus-window sync, and activity history need additional shared availability data.</p>
+                        <p>Team work, estimates, and optional weekly capacity now use real records. Burnout risk, focus-window sync, and activity history need additional shared schedule data.</p>
                         <div className="teams-roadmap-item"><span><Check size={13} /></span>Persistent teams and membership</div>
                         <div className="teams-roadmap-item"><span><Check size={13} /></span>Team-assigned work and estimates</div>
-                        <div className="teams-roadmap-item teams-roadmap-pending"><span><ArrowDownRight size={13} /></span>Member capacity and shared schedule</div>
+                        <div className="teams-roadmap-item"><span><Check size={13} /></span>Optional weekly capacity sharing</div>
+                        <div className="teams-roadmap-item teams-roadmap-pending"><span><ArrowDownRight size={13} /></span>Shared focus schedule and activity</div>
                     </section>
 
                     <section className="teams-panel teams-tips-panel"><div><UserRound size={16} /><strong>Adding someone</strong></div><p>They must already have a Task Tide account. Add the email address associated with that account.</p></section>

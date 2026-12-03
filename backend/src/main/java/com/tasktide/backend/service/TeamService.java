@@ -81,6 +81,20 @@ public class TeamService {
     }
 
     @Transactional
+    public TeamDtos.MemberResponse updateMyCapacity(Long teamId, TeamDtos.CapacityRequest request) {
+        TeamMembership membership = requireMembership(teamId, currentUser.getUserId());
+        membership.setWeeklyCapacityMinutes(request.weeklyCapacityMinutes());
+        return memberResponse(memberships.save(membership));
+    }
+
+    @Transactional
+    public void clearMyCapacity(Long teamId) {
+        TeamMembership membership = requireMembership(teamId, currentUser.getUserId());
+        membership.setWeeklyCapacityMinutes(null);
+        memberships.save(membership);
+    }
+
+    @Transactional
     public TeamDtos.MemberResponse addMember(Long teamId, TeamDtos.AddMemberRequest request) {
         Long ownerId = currentUser.getUserId();
         requireOwner(teamId, ownerId);
@@ -135,6 +149,6 @@ public class TeamService {
     private TeamDtos.MemberResponse memberResponse(TeamMembership membership) {
         AppUser user = membership.getUser();
         return new TeamDtos.MemberResponse(user.getId(), user.getFullName(), user.getEmail(),
-                membership.getRole(), membership.getJoinedAt());
+                membership.getRole(), membership.getJoinedAt(), membership.getWeeklyCapacityMinutes());
     }
 }

@@ -54,3 +54,13 @@ export function updateTeamWorkItemStatus(teamId, workItemId, status) {
 export function deleteTeamWorkItem(teamId, workItemId) {
     return apiRequest(`${API_URL}/${teamId}/work-items/${workItemId}`, { method: 'DELETE' });
 }
+export function shareTeamCapacity(teamId, weeklyCapacityMinutes) {
+    return apiRequest(`${API_URL}/${teamId}/members/me/capacity`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ weeklyCapacityMinutes }),
+    });
+}
+export function clearTeamCapacity(teamId) {
+    return apiRequest(`${API_URL}/${teamId}/members/me/capacity`, { method: 'DELETE' });
+}
