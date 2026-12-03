@@ -15,6 +15,7 @@ import SignIn from './pages/SignIn';
 import CreateAccount from './pages/CreateAccount';
 import Teams from './pages/Teams';
 import Analytics from './pages/Analytics';
+import Achievements from './pages/Achievements';
 
 function RequireAuth({ children }) {
   const { user, loading } = useAuth();
@@ -56,7 +57,7 @@ function App() {
             <Route path="/goals" element={<GoalsHabits />} />
             <Route path="/habits" element={<Navigate to="/goals" replace />} />
             <Route path="/analytics" element={<Analytics />} />
-            <Route path="/achievements" element={<PlaceholderPage title="Achievements" />} />
+            <Route path="/achievements" element={<Achievements />} />
             <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
