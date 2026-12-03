@@ -14,11 +14,14 @@ public class HabitService {
     private final HabitRepository habitRepository;
     private final HabitCompletionRepository completionRepository;
     private final CurrentUserService currentUser;
+    private final AchievementService achievements;
 
-    public HabitService(HabitRepository habitRepository, HabitCompletionRepository completionRepository, CurrentUserService currentUser) {
+    public HabitService(HabitRepository habitRepository, HabitCompletionRepository completionRepository, CurrentUserService currentUser,
+                        AchievementService achievements) {
         this.habitRepository = habitRepository;
         this.completionRepository = completionRepository;
         this.currentUser = currentUser;
+        this.achievements = achievements;
     }
 
     public Habit createHabit(Habit habit) { habit.setOwner(currentUser.getUser()); return habitRepository.save(habit); }
@@ -51,13 +54,16 @@ public class HabitService {
         return completionRepository.findByHabit_IdOrderByCompletionDateDesc(habitId);
     }
 
+    @Transactional
     public HabitCompletion createCompletion(Long habitId, HabitCompletion completion) {
         Habit habit = getHabit(habitId);
         if (completionRepository.existsByHabit_IdAndCompletionDate(habitId, completion.getCompletionDate())) {
             throw new DuplicateHabitCompletionException(habitId, completion.getCompletionDate());
         }
         completion.setHabit(habit);
-        return completionRepository.save(completion);
+        HabitCompletion saved = completionRepository.save(completion);
+        achievements.awardHabitCompletion(habit.getOwner(), saved.getId(), saved.getCompletionDate());
+        return saved;
     }
 
     public void deleteCompletion(Long habitId, Long completionId) {

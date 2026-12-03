@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Optional;
 import java.time.LocalDateTime;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class TaskService {
@@ -17,19 +18,28 @@ public class TaskService {
     private final TaskRepository taskRepository;
     private final TimetableEntryRepository timetableEntries;
     private final CurrentUserService currentUser;
+    private final AchievementService achievements;
 
-    public TaskService(TaskRepository taskRepository, TimetableEntryRepository timetableEntries, CurrentUserService currentUser) {
+    public TaskService(TaskRepository taskRepository, TimetableEntryRepository timetableEntries, CurrentUserService currentUser,
+                       AchievementService achievements) {
         this.taskRepository = taskRepository;
         this.timetableEntries = timetableEntries;
         this.currentUser = currentUser;
+        this.achievements = achievements;
     }
 
+    @Transactional
     public Task createTask(Task task) {
-        task.setOwner(currentUser.getUser());
+        AppUser owner = currentUser.getUser();
+        task.setOwner(owner);
         if ("COMPLETED".equals(task.getStatus())) {
             task.setCompletedAt(LocalDateTime.now());
         }
-        return taskRepository.save(task);
+        Task saved = taskRepository.save(task);
+        if ("COMPLETED".equals(saved.getStatus())) {
+            achievements.awardTaskCompletion(owner, saved.getId(), saved.getCompletedAt().toLocalDate());
+        }
+        return saved;
     }
 
     public List<Task> getAllTasks() {
@@ -40,6 +50,7 @@ public class TaskService {
         return taskRepository.findByIdAndOwner_Id(id, currentUser.getUserId());
     }
 
+    @Transactional
     public Task updateTask(Long id, Task updatedTask) {
         Task task = taskRepository.findByIdAndOwner_Id(id, currentUser.getUserId())
                 .orElseThrow(() -> new TaskNotFoundException(id));
@@ -59,7 +70,11 @@ public class TaskService {
             task.setCompletedAt(null);
         }
 
-        return taskRepository.save(task);
+        Task saved = taskRepository.save(task);
+        if ("COMPLETED".equals(saved.getStatus()) && !"COMPLETED".equals(previousStatus)) {
+            achievements.awardTaskCompletion(currentUser.getUser(), saved.getId(), saved.getCompletedAt().toLocalDate());
+        }
+        return saved;
     }
 
     public void deleteTask(Long id) {

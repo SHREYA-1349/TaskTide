@@ -14,28 +14,43 @@ public class GoalService {
     private final GoalRepository goalRepository;
     private final KeyResultRepository keyResultRepository;
     private final CurrentUserService currentUser;
+    private final AchievementService achievements;
 
-    public GoalService(GoalRepository goalRepository, KeyResultRepository keyResultRepository, CurrentUserService currentUser) {
+    public GoalService(GoalRepository goalRepository, KeyResultRepository keyResultRepository, CurrentUserService currentUser,
+                       AchievementService achievements) {
         this.goalRepository = goalRepository;
         this.keyResultRepository = keyResultRepository;
         this.currentUser = currentUser;
+        this.achievements = achievements;
     }
 
-    public Goal createGoal(Goal goal) { goal.setOwner(currentUser.getUser()); return goalRepository.save(goal); }
+    @Transactional
+    public Goal createGoal(Goal goal) {
+        goal.setOwner(currentUser.getUser());
+        Goal saved = goalRepository.save(goal);
+        if ("COMPLETED".equals(saved.getStatus())) achievements.awardGoalCompletion(currentUser.getUser(), saved.getId(), java.time.LocalDate.now());
+        return saved;
+    }
     public List<Goal> getGoals() { return goalRepository.findByOwner_Id(currentUser.getUserId()); }
 
     public Goal getGoal(Long id) {
         return goalRepository.findByIdAndOwner_Id(id, currentUser.getUserId()).orElseThrow(() -> new GoalNotFoundException(id));
     }
 
+    @Transactional
     public Goal updateGoal(Long id, Goal updates) {
         Goal goal = getGoal(id);
+        String previousStatus = goal.getStatus();
         goal.setTitle(updates.getTitle());
         goal.setDescription(updates.getDescription());
         goal.setCategory(updates.getCategory());
         goal.setStatus(updates.getStatus());
         goal.setTargetDate(updates.getTargetDate());
-        return goalRepository.save(goal);
+        Goal saved = goalRepository.save(goal);
+        if ("COMPLETED".equals(saved.getStatus()) && !"COMPLETED".equals(previousStatus)) {
+            achievements.awardGoalCompletion(currentUser.getUser(), saved.getId(), java.time.LocalDate.now());
+        }
+        return saved;
     }
 
     @Transactional

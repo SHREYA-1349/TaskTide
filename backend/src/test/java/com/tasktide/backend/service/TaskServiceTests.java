@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 
 import com.tasktide.backend.repository.TaskRepository;
 import com.tasktide.backend.repository.TimetableEntryRepository;
@@ -23,12 +25,15 @@ class TaskServiceTests {
     @Mock private TaskRepository taskRepository;
     @Mock private TimetableEntryRepository timetableEntries;
     @Mock private CurrentUserService currentUser;
+    @Mock private AchievementService achievements;
+    @Mock private AppUser authenticatedUser;
     @InjectMocks private TaskService taskService;
 
     @Test
     void completingTaskRecordsTimestamp() {
         Task existing = task("TODO");
         when(currentUser.getUserId()).thenReturn(7L);
+        when(currentUser.getUser()).thenReturn(authenticatedUser);
         when(taskRepository.findByIdAndOwner_Id(11L, 7L)).thenReturn(Optional.of(existing));
         when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -36,6 +41,7 @@ class TaskServiceTests {
         Task result = taskService.updateTask(11L, updated);
 
         assertNotNull(result.getCompletedAt());
+        verify(achievements).awardTaskCompletion(authenticatedUser, null, result.getCompletedAt().toLocalDate());
     }
 
     @Test
@@ -49,6 +55,7 @@ class TaskServiceTests {
         Task result = taskService.updateTask(11L, task("TODO"));
 
         assertNull(result.getCompletedAt());
+        verify(achievements, never()).awardTaskCompletion(any(), any(), any());
     }
 
     @Test
