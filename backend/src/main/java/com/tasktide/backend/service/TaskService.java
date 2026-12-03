@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 @Service
 public class TaskService {
@@ -25,6 +26,9 @@ public class TaskService {
 
     public Task createTask(Task task) {
         task.setOwner(currentUser.getUser());
+        if ("COMPLETED".equals(task.getStatus())) {
+            task.setCompletedAt(LocalDateTime.now());
+        }
         return taskRepository.save(task);
     }
 
@@ -40,6 +44,7 @@ public class TaskService {
         Task task = taskRepository.findByIdAndOwner_Id(id, currentUser.getUserId())
                 .orElseThrow(() -> new TaskNotFoundException(id));
 
+        String previousStatus = task.getStatus();
         task.setTitle(updatedTask.getTitle());
         task.setDescription(updatedTask.getDescription());
         task.setDueDate(updatedTask.getDueDate());
@@ -48,6 +53,11 @@ public class TaskService {
         }
         task.setPriority(updatedTask.getPriority());
         task.setStatus(updatedTask.getStatus());
+        if ("COMPLETED".equals(updatedTask.getStatus()) && !"COMPLETED".equals(previousStatus)) {
+            task.setCompletedAt(LocalDateTime.now());
+        } else if (!"COMPLETED".equals(updatedTask.getStatus())) {
+            task.setCompletedAt(null);
+        }
 
         return taskRepository.save(task);
     }

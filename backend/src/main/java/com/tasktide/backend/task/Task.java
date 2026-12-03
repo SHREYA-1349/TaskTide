@@ -52,6 +52,9 @@ public class Task {
 
     private LocalDateTime createdAt;
 
+    @Column
+    private LocalDateTime completedAt;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "project_id")
     @JsonIgnore
@@ -131,6 +134,11 @@ public class Task {
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public LocalDateTime getCompletedAt() { return completedAt; }
+
+    public void setCompletedAt(LocalDateTime completedAt) { this.completedAt = completedAt; }
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public Long getProjectId() {
