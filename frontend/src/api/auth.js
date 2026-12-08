@@ -11,6 +11,13 @@ export function updateCurrentUserProfile(profile) {
         body: JSON.stringify(profile),
     });
 }
+export function changeCurrentUserPassword(passwordChange) {
+    return apiRequest(`${API_URL}/me/password`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(passwordChange),
+    });
+}
 
 export function signIn(credentials) {
     return apiRequest(`${API_URL}/login`, {

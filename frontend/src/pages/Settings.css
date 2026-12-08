@@ -34,6 +34,7 @@
 .settings-form-intro strong { color: #344139; font-size: 10px; font-weight: 650; }
 .settings-form-intro span { color: #879188; font-size: 8px; }
 .settings-fields-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 14px 0; }
+.settings-password-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .settings-fields-grid input { height: 38px; color: #2f3a33; background: #fff; font-size: 11px; }
 .settings-fields-grid > label > small { margin-top: -1px; color: #89928a; font-size: 8px; font-weight: 400; }
 .settings-input-suffix { display: flex; align-items: center; gap: 8px; }
@@ -54,7 +55,7 @@
     .settings-page-header { align-items: flex-start; }
     .settings-refresh { font-size: 0; padding: 0 9px; }
     .settings-refresh svg { width: 15px; height: 15px; }
-    .settings-profile-fields, .settings-fields-grid { grid-template-columns: 1fr; }
+    .settings-profile-fields, .settings-fields-grid, .settings-password-grid { grid-template-columns: 1fr; }
     .settings-form-intro { align-items: flex-start; flex-direction: column; gap: 3px; }
     .settings-form-footer { align-items: flex-start; flex-direction: column; }
 }

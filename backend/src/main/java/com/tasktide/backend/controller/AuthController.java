@@ -70,6 +70,13 @@ public class AuthController {
         return authService.updateProfile((AppUser) authentication.getPrincipal(), request);
     }
 
+    @PutMapping("/me/password")
+    public ResponseEntity<Void> changePassword(@Valid @RequestBody AuthDtos.PasswordChangeRequest request,
+                                               Authentication authentication) {
+        authService.changePassword((AppUser) authentication.getPrincipal(), request);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
         logoutHandler.logout(request, response, authentication);

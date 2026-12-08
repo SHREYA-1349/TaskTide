@@ -13,6 +13,8 @@ public final class AuthDtos {
                                   @NotBlank @Size(min = 8, max = 72) String password) { }
     public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) { }
     public record ProfileUpdateRequest(@NotBlank @Size(max = 100) String fullName) { }
+    public record PasswordChangeRequest(@NotBlank String currentPassword,
+                                        @NotBlank @Size(min = 8, max = 72) String newPassword) { }
     public record UserResponse(Long id, String fullName, String email, LocalDateTime createdAt) {
         public static UserResponse from(AppUser user) { return new UserResponse(user.getId(), user.getFullName(), user.getEmail(), user.getCreatedAt()); }
     }

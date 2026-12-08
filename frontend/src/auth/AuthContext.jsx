@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getCurrentUser, prepareSession, registerAccount, signIn, signOut, updateCurrentUserProfile } from '../api/auth';
+import { changeCurrentUserPassword, getCurrentUser, prepareSession, registerAccount, signIn, signOut, updateCurrentUserProfile } from '../api/auth';
 import { AuthContext } from './auth-context';
 
 export function AuthProvider({ children }) {
@@ -40,6 +40,9 @@ export function AuthProvider({ children }) {
             const updatedUser = await updateCurrentUserProfile(profile);
             setUser(updatedUser);
             return updatedUser;
+        },
+        async changePassword(passwordChange) {
+            await changeCurrentUserPassword(passwordChange);
         },
         async logout() {
             try {

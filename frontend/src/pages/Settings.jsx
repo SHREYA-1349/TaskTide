@@ -27,11 +27,15 @@ function formatDate(value) {
 }
 
 function Settings() {
-    const { user, updateProfile } = useAuth();
+    const { user, updateProfile, changePassword } = useAuth();
     const [profileName, setProfileName] = useState(user?.fullName || '');
     const [profileSaving, setProfileSaving] = useState(false);
     const [profileError, setProfileError] = useState('');
     const [profileMessage, setProfileMessage] = useState('');
+    const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    const [passwordSaving, setPasswordSaving] = useState(false);
+    const [passwordError, setPasswordError] = useState('');
+    const [passwordMessage, setPasswordMessage] = useState('');
     const [form, setForm] = useState(defaultAvailability);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -74,6 +78,28 @@ function Settings() {
         } catch (saveError) {
             setProfileError(saveError.message || 'Could not save your profile name.');
         } finally { setProfileSaving(false); }
+    }
+
+    async function savePassword(event) {
+        event.preventDefault();
+        if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+            setPasswordError('The new password and confirmation do not match.');
+            return;
+        }
+        if (passwordForm.newPassword === passwordForm.currentPassword) {
+            setPasswordError('Choose a password different from your current password.');
+            return;
+        }
+        setPasswordSaving(true);
+        setPasswordError('');
+        setPasswordMessage('');
+        try {
+            await changePassword({ currentPassword: passwordForm.currentPassword, newPassword: passwordForm.newPassword });
+            setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+            setPasswordMessage('Password changed. Your current session remains active.');
+        } catch (saveError) {
+            setPasswordError(saveError.message || 'Could not change your password.');
+        } finally { setPasswordSaving(false); }
     }
 
     function updateField(event) {
@@ -143,7 +169,28 @@ function Settings() {
                             {profileError ? <p className="settings-alert settings-alert-error" role="alert"><AlertCircle size={15} />{profileError}</p> : null}
                         </div>
                     </form>
-                    <p className="settings-readonly-note">Email and password changes are not available yet.</p>
+                    <p className="settings-readonly-note">Email changes are not available yet.</p>
+                </div>
+            </section>
+
+            <section className="settings-section" aria-labelledby="settings-password-title">
+                <div className="settings-section-heading">
+                    <span className="settings-section-icon"><UserRound size={17} /></span>
+                    <div><h2 id="settings-password-title">Change password</h2><p>Confirm your current password before choosing a new one.</p></div>
+                </div>
+                <div className="settings-availability-card">
+                    <form className="settings-availability-form" onSubmit={savePassword}>
+                        <div className="settings-fields-grid settings-password-grid">
+                            <label><span>Current password</span><input type="password" autoComplete="current-password" value={passwordForm.currentPassword} onChange={(event) => { setPasswordForm((current) => ({ ...current, currentPassword: event.target.value })); setPasswordError(''); setPasswordMessage(''); }} required /></label>
+                            <label><span>New password</span><input type="password" autoComplete="new-password" minLength={8} maxLength={72} value={passwordForm.newPassword} onChange={(event) => { setPasswordForm((current) => ({ ...current, newPassword: event.target.value })); setPasswordError(''); setPasswordMessage(''); }} required /><small>Use 8 to 72 characters.</small></label>
+                            <label><span>Confirm new password</span><input type="password" autoComplete="new-password" minLength={8} maxLength={72} value={passwordForm.confirmPassword} onChange={(event) => { setPasswordForm((current) => ({ ...current, confirmPassword: event.target.value })); setPasswordError(''); setPasswordMessage(''); }} required /></label>
+                        </div>
+                        <div className="settings-form-footer">
+                            <button className="settings-save-button" type="submit" disabled={passwordSaving}>{passwordSaving ? 'Changing…' : 'Change password'}</button>
+                            {passwordMessage ? <p className="settings-alert settings-alert-success" role="status"><Check size={15} />{passwordMessage}</p> : null}
+                            {passwordError ? <p className="settings-alert settings-alert-error" role="alert"><AlertCircle size={15} />{passwordError}</p> : null}
+                        </div>
+                    </form>
                 </div>
             </section>
 

@@ -35,4 +35,16 @@ public class AuthService {
         currentUser.setFullName(fullName);
         return AuthDtos.UserResponse.from(users.save(user));
     }
+
+    @Transactional
+    public void changePassword(AppUser currentUser, AuthDtos.PasswordChangeRequest request) {
+        if (!passwordEncoder.matches(request.currentPassword(), currentUser.getPassword())) {
+            throw new IllegalArgumentException("Current password is incorrect.");
+        }
+        if (passwordEncoder.matches(request.newPassword(), currentUser.getPassword())) {
+            throw new IllegalArgumentException("Choose a new password different from your current password.");
+        }
+        currentUser.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        users.save(currentUser);
+    }
 }
