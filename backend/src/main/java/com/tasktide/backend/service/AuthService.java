@@ -5,6 +5,7 @@ import com.tasktide.backend.repository.AppUserRepository;
 import com.tasktide.backend.user.AppUser;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
@@ -22,5 +23,16 @@ public class AuthService {
         AppUser user = users.save(new AppUser(request.fullName().trim(), email, passwordEncoder.encode(request.password())));
         if (user.getId() == 1L) legacyData.assignExistingRowsToFirstAccount(user);
         return AuthDtos.UserResponse.from(user);
+    }
+
+    @Transactional
+    public AuthDtos.UserResponse updateProfile(AppUser currentUser, AuthDtos.ProfileUpdateRequest request) {
+        String fullName = request.fullName().trim();
+        if (fullName.isEmpty()) throw new IllegalArgumentException("Full name cannot be blank.");
+        AppUser user = users.findById(currentUser.getId())
+                .orElseThrow(() -> new IllegalArgumentException("The signed-in account could not be found."));
+        user.setFullName(fullName);
+        currentUser.setFullName(fullName);
+        return AuthDtos.UserResponse.from(users.save(user));
     }
 }

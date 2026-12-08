@@ -4,6 +4,13 @@ const API_URL = `${import.meta.env.VITE_API_URL || 'http://localhost:8080'}/api/
 
 export function prepareSession() { return getCsrfToken(); }
 export function getCurrentUser() { return apiRequest(`${API_URL}/me`); }
+export function updateCurrentUserProfile(profile) {
+    return apiRequest(`${API_URL}/me/profile`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(profile),
+    });
+}
 
 export function signIn(credentials) {
     return apiRequest(`${API_URL}/login`, {

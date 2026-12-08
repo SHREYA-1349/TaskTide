@@ -64,6 +64,12 @@ public class AuthController {
         return AuthDtos.UserResponse.from((AppUser) authentication.getPrincipal());
     }
 
+    @PutMapping("/me/profile")
+    public AuthDtos.UserResponse updateProfile(@Valid @RequestBody AuthDtos.ProfileUpdateRequest request,
+                                               Authentication authentication) {
+        return authService.updateProfile((AppUser) authentication.getPrincipal(), request);
+    }
+
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
         logoutHandler.logout(request, response, authentication);

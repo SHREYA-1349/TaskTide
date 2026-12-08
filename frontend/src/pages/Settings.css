@@ -25,6 +25,9 @@
 .settings-profile-fields input[readonly] { color: #5d685f; }
 .settings-account-meta { display: flex; align-items: center; gap: 7px; color: #849087; font-size: 8px; }
 .settings-account-meta strong { color: #516057; font-size: 9px; font-weight: 600; }
+.settings-profile-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.settings-profile-actions .settings-alert { margin: 0; }
+.settings-profile-actions .settings-alert-error { padding: 6px 8px; }
 .settings-readonly-note { grid-column: 3; align-self: center; margin: 0; padding: 6px 8px; color: #777f78; background: #f6f7f4; border-radius: 6px; font-size: 8px; white-space: nowrap; }
 .settings-availability-form { padding: 15px 16px 13px; }
 .settings-form-intro { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #edf0eb; }

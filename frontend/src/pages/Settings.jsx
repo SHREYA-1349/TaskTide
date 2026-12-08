@@ -27,7 +27,11 @@ function formatDate(value) {
 }
 
 function Settings() {
-    const { user } = useAuth();
+    const { user, updateProfile } = useAuth();
+    const [profileName, setProfileName] = useState(user?.fullName || '');
+    const [profileSaving, setProfileSaving] = useState(false);
+    const [profileError, setProfileError] = useState('');
+    const [profileMessage, setProfileMessage] = useState('');
     const [form, setForm] = useState(defaultAvailability);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -55,6 +59,22 @@ function Settings() {
             .finally(() => { if (active) setLoading(false); });
         return () => { active = false; };
     }, []);
+
+    async function saveProfile(event) {
+        event.preventDefault();
+        const fullName = profileName.trim();
+        if (!fullName) { setProfileError('Enter your full name.'); return; }
+        setProfileSaving(true);
+        setProfileError('');
+        setProfileMessage('');
+        try {
+            const updatedUser = await updateProfile({ fullName });
+            setProfileName(updatedUser.fullName);
+            setProfileMessage('Profile name saved.');
+        } catch (saveError) {
+            setProfileError(saveError.message || 'Could not save your profile name.');
+        } finally { setProfileSaving(false); }
+    }
 
     function updateField(event) {
         const { name, value } = event.target;
@@ -113,12 +133,17 @@ function Settings() {
                 </div>
                 <div className="settings-profile-card">
                     <div className="settings-avatar" aria-hidden="true">{initial}</div>
-                    <div className="settings-profile-fields">
-                        <label><span>Full name</span><input value={user?.fullName || ''} readOnly /></label>
+                    <form className="settings-profile-fields" onSubmit={saveProfile}>
+                        <label><span>Full name</span><input value={profileName} onChange={(event) => { setProfileName(event.target.value); setProfileError(''); setProfileMessage(''); }} maxLength={100} required /></label>
                         <label><span>Email address</span><input value={user?.email || ''} readOnly /></label>
                         <div className="settings-account-meta"><span>Account created</span><strong>{formatDate(user?.createdAt)}</strong></div>
-                    </div>
-                    <p className="settings-readonly-note">Profile editing is not available yet.</p>
+                        <div className="settings-profile-actions">
+                            <button className="settings-save-button" type="submit" disabled={profileSaving}><Save size={15} />{profileSaving ? 'Saving…' : 'Save profile'}</button>
+                            {profileMessage ? <p className="settings-alert settings-alert-success" role="status"><Check size={15} />{profileMessage}</p> : null}
+                            {profileError ? <p className="settings-alert settings-alert-error" role="alert"><AlertCircle size={15} />{profileError}</p> : null}
+                        </div>
+                    </form>
+                    <p className="settings-readonly-note">Email and password changes are not available yet.</p>
                 </div>
             </section>
 

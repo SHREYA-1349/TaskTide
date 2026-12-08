@@ -42,6 +42,7 @@ public class AppUser implements UserDetails {
 
     public Long getId() { return id; }
     public String getFullName() { return fullName; }
+    public void setFullName(String fullName) { this.fullName = fullName; }
     public String getEmail() { return email; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     @Override public Collection<? extends GrantedAuthority> getAuthorities() { return List.of(new SimpleGrantedAuthority("ROLE_USER")); }
