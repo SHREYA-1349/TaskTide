@@ -173,7 +173,12 @@ function Topbar({ onMenuClick, menuExpanded = false }) {
 
             {/* Actions */}
             <div className="topbar-actions">
-                <button className="topbar-button schedule-button" type="button" disabled title="Timetable generation is not available yet">
+                <button
+                    className="topbar-button schedule-button"
+                    type="button"
+                    title="Generate a timetable for today"
+                    onClick={() => navigate('/timetable', { state: { autoGenerateTimetable: true } })}
+                >
                     <CalendarClock size={17} />
                     <span>Auto Schedule</span>
                 </button>

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowRight, CalendarDays, Check, Clock3, Pencil, Plus, RefreshCw, Settings2, Sparkles, Trash2, WandSparkles, X } from 'lucide-react';
 import { getTasks } from '../api/tasks';
 import { addTimetableCommitment, deleteTimetableCommitment, generateTimetable, getTimetable, getTimetableSettings, moveTimetableTask, saveTimetableSettings } from '../api/timetable';
@@ -10,6 +10,9 @@ function localDateKey(date) {
 }
 
 function Timetable() {
+    const location = useLocation();
+    const navigate = useNavigate();
+    const handledAutoGenerateKey = useRef(null);
     const [tasks, setTasks] = useState([]);
     const [date, setDate] = useState(() => localDateKey(new Date()));
     const [loading, setLoading] = useState(true);
@@ -55,7 +58,7 @@ function Timetable() {
         return () => window.clearTimeout(request);
     }, [loadTasks]);
 
-    const generate = async () => {
+    const generate = useCallback(async () => {
         setGenerating(true);
         setError('');
         try {
@@ -66,7 +69,15 @@ function Timetable() {
         } finally {
             setGenerating(false);
         }
-    };
+    }, [date]);
+
+    useEffect(() => {
+        if (!location.state?.autoGenerateTimetable || loading || generating || error) return;
+        if (handledAutoGenerateKey.current === location.key) return;
+        handledAutoGenerateKey.current = location.key;
+        navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+        void generate();
+    }, [error, generate, generating, location.key, location.pathname, location.search, location.state, loading, navigate]);
 
     const updateSettingsField = (event) => {
         const { name, value } = event.target;
