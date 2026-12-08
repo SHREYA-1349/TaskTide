@@ -26,11 +26,14 @@ public class AchievementService {
     private final XpLedgerRepository ledger;
     private final AchievementUnlockRepository unlocks;
     private final CurrentUserService currentUser;
+    private final NotificationService notifications;
 
-    public AchievementService(XpLedgerRepository ledger, AchievementUnlockRepository unlocks, CurrentUserService currentUser) {
+    public AchievementService(XpLedgerRepository ledger, AchievementUnlockRepository unlocks,
+                              CurrentUserService currentUser, NotificationService notifications) {
         this.ledger = ledger;
         this.unlocks = unlocks;
         this.currentUser = currentUser;
+        this.notifications = notifications;
     }
 
     @Transactional
@@ -95,7 +98,20 @@ public class AchievementService {
     private void unlock(AppUser owner, String code, LocalDate date) {
         if (date != null && unlocks.findByOwner_IdAndAchievementCode(owner.getId(), code).isEmpty()) {
             unlocks.save(new AchievementUnlock(owner, code, date));
+            notifications.create(owner, "ACHIEVEMENT_UNLOCKED", "Achievement unlocked",
+                    "You unlocked “" + achievementTitle(code) + "”.", "/achievements");
         }
+    }
+
+    private String achievementTitle(String code) {
+        return switch (code) {
+            case "FIRST_STEP" -> "First Step";
+            case "TASK_MASTER" -> "Task Master";
+            case "GOAL_CRUSHER" -> "Goal Crusher";
+            case "CENTURY_CLUB" -> "Century Club";
+            case "WEEK_WARRIOR" -> "Week Warrior";
+            default -> code.replace('_', ' ');
+        };
     }
 
     private AchievementDtos.Milestone milestone(String code, String title, String description, int progress, int target,

@@ -13,6 +13,7 @@ import com.tasktide.backend.service.TeamNotFoundException;
 import com.tasktide.backend.service.TeamPermissionException;
 import com.tasktide.backend.service.TeamWorkItemNotFoundException;
 import com.tasktide.backend.service.TeamWorkItemPermissionException;
+import com.tasktide.backend.service.NotificationNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -49,6 +50,11 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler({TeamNotFoundException.class, TeamWorkItemNotFoundException.class})
     public ResponseEntity<Map<String, Object>> handleTeamNotFound(RuntimeException exception) {
+        return errorResponse(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler(NotificationNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleNotificationNotFound(NotificationNotFoundException exception) {
         return errorResponse(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 

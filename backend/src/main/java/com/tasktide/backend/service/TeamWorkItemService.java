@@ -19,13 +19,16 @@ public class TeamWorkItemService {
     private final TeamMembershipRepository memberships;
     private final TeamWorkItemRepository workItems;
     private final CurrentUserService currentUser;
+    private final NotificationService notifications;
 
     public TeamWorkItemService(TeamRepository teams, TeamMembershipRepository memberships,
-                               TeamWorkItemRepository workItems, CurrentUserService currentUser) {
+                               TeamWorkItemRepository workItems, CurrentUserService currentUser,
+                               NotificationService notifications) {
         this.teams = teams;
         this.memberships = memberships;
         this.workItems = workItems;
         this.currentUser = currentUser;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -45,7 +48,9 @@ public class TeamWorkItemService {
         TeamWorkItem item = new TeamWorkItem(team, request.title(), request.description(), request.dueDate(),
                 request.estimatedDurationMinutes(), request.priority(), request.status(),
                 assigneeMembership.getUser(), creator);
-        return response(workItems.save(item));
+        TeamWorkItem saved = workItems.save(item);
+        notifyAssignee(saved, creator);
+        return response(saved);
     }
 
     @Transactional
@@ -56,6 +61,7 @@ public class TeamWorkItemService {
         if (!isOwner(actorMembership) && !item.getCreatedBy().getId().equals(actorId)) {
             throw new TeamWorkItemPermissionException();
         }
+        Long previousAssigneeId = item.getAssignee().getId();
         TeamMembership assigneeMembership = memberships.findByTeam_IdAndUser_Id(teamId, request.assigneeUserId())
                 .orElseThrow(() -> new IllegalArgumentException("The assignee must be a member of this team."));
         item.setTitle(request.title());
@@ -65,7 +71,9 @@ public class TeamWorkItemService {
         item.setPriority(request.priority());
         item.setStatus(request.status());
         item.setAssignee(assigneeMembership.getUser());
-        return response(workItems.save(item));
+        TeamWorkItem saved = workItems.save(item);
+        if (!saved.getAssignee().getId().equals(previousAssigneeId)) notifyAssignee(saved, currentUser.getUser());
+        return response(saved);
     }
 
     @Transactional
@@ -104,6 +112,14 @@ public class TeamWorkItemService {
     }
 
     private boolean isOwner(TeamMembership membership) { return "OWNER".equals(membership.getRole()); }
+
+    private void notifyAssignee(TeamWorkItem item, AppUser actor) {
+        if (!item.getAssignee().getId().equals(actor.getId())) {
+            notifications.create(item.getAssignee(), "TEAM_WORK_ASSIGNED", "Team work assigned",
+                    "You were assigned “" + item.getTitle() + "” in " + item.getTeam().getName() + ".",
+                    "/teams");
+        }
+    }
 
     private TeamWorkItemDtos.WorkItemResponse response(TeamWorkItem item) {
         AppUser assignee = item.getAssignee();

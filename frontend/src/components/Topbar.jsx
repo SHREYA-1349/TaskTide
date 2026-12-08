@@ -9,9 +9,14 @@ import {
     CircleHelp,
     Menu,
     LogOut,
+    CheckCheck,
+    AlertCircle,
+    LoaderCircle,
+    RefreshCw,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth/useAuth';
+import { getNotifications, markAllNotificationsRead, markNotificationRead } from '../api/notifications';
 
 const pageNames = {
     '/': 'Home',
@@ -32,8 +37,95 @@ function Topbar({ onMenuClick, menuExpanded = false }) {
     const navigate = useNavigate();
     const { user, logout } = useAuth();
     const [profileOpen, setProfileOpen] = useState(false);
+    const [notificationsOpen, setNotificationsOpen] = useState(false);
+    const [notificationData, setNotificationData] = useState({ unreadCount: 0, notifications: [] });
+    const [notificationsLoading, setNotificationsLoading] = useState(true);
+    const [notificationsError, setNotificationsError] = useState('');
+    const [notificationAction, setNotificationAction] = useState('');
+    const notificationPanelRef = useRef(null);
 
     const currentPage = pageNames[location.pathname] || 'Home';
+
+    const refreshNotifications = useCallback(async () => {
+        setNotificationsLoading(true);
+        setNotificationsError('');
+        try {
+            setNotificationData(await getNotifications());
+        } catch (error) {
+            setNotificationsError(error.message || 'Could not load notifications.');
+        } finally {
+            setNotificationsLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        let active = true;
+        getNotifications()
+            .then((data) => { if (active) setNotificationData(data); })
+            .catch((error) => { if (active) setNotificationsError(error.message || 'Could not load notifications.'); })
+            .finally(() => { if (active) setNotificationsLoading(false); });
+        return () => { active = false; };
+    }, []);
+
+    useEffect(() => {
+        if (!notificationsOpen) return undefined;
+        const closeOnOutsideClick = (event) => {
+            if (!notificationPanelRef.current?.contains(event.target)) setNotificationsOpen(false);
+        };
+        const closeOnEscape = (event) => {
+            if (event.key === 'Escape') setNotificationsOpen(false);
+        };
+        document.addEventListener('pointerdown', closeOnOutsideClick);
+        document.addEventListener('keydown', closeOnEscape);
+        return () => {
+            document.removeEventListener('pointerdown', closeOnOutsideClick);
+            document.removeEventListener('keydown', closeOnEscape);
+        };
+    }, [notificationsOpen]);
+
+    const toggleNotifications = () => {
+        const shouldOpen = !notificationsOpen;
+        setNotificationsOpen(shouldOpen);
+        setProfileOpen(false);
+        if (shouldOpen) refreshNotifications();
+    };
+
+    const openNotification = async (notification) => {
+        setNotificationAction(String(notification.id));
+        setNotificationsError('');
+        try {
+            if (!notification.readAt) {
+                const updated = await markNotificationRead(notification.id);
+                setNotificationData((current) => ({
+                    unreadCount: Math.max(0, current.unreadCount - 1),
+                    notifications: current.notifications.map((item) => item.id === updated.id ? updated : item),
+                }));
+            }
+            setNotificationsOpen(false);
+            navigate(notification.targetPath || '/');
+        } catch (error) {
+            setNotificationsError(error.message || 'Could not mark this notification as read.');
+        } finally {
+            setNotificationAction('');
+        }
+    };
+
+    const markAllRead = async () => {
+        setNotificationAction('all');
+        setNotificationsError('');
+        try {
+            await markAllNotificationsRead();
+            const readAt = new Date().toISOString();
+            setNotificationData((current) => ({
+                unreadCount: 0,
+                notifications: current.notifications.map((item) => ({ ...item, readAt: item.readAt || readAt })),
+            }));
+        } catch (error) {
+            setNotificationsError(error.message || 'Could not mark notifications as read.');
+        } finally {
+            setNotificationAction('');
+        }
+    };
 
     const searchTasks = (event) => {
         event.preventDefault();
@@ -91,15 +183,38 @@ function Topbar({ onMenuClick, menuExpanded = false }) {
                     <span>New Task</span>
                 </button>
 
-                <button
-                    className="topbar-icon-button"
-                    aria-label="Notifications"
-                    title="Notifications are not available yet"
-                    type="button"
-                    disabled
-                >
-                    <Bell size={19} />
-                </button>
+                <div className="topbar-notification-wrap" ref={notificationPanelRef}>
+                    <button
+                        className="topbar-icon-button topbar-notification-button"
+                        aria-label={notificationData.unreadCount ? `Notifications, ${notificationData.unreadCount} unread` : 'Notifications'}
+                        aria-expanded={notificationsOpen}
+                        aria-controls="topbar-notification-panel"
+                        title="Notifications"
+                        type="button"
+                        onClick={toggleNotifications}
+                    >
+                        <Bell size={19} />
+                        {notificationData.unreadCount > 0 && <span className="notification-count">{notificationData.unreadCount > 99 ? '99+' : notificationData.unreadCount}</span>}
+                    </button>
+                    {notificationsOpen && <section className="topbar-notification-panel" id="topbar-notification-panel" aria-label="Notifications" aria-busy={notificationsLoading}>
+                        <header className="notification-panel-header">
+                            <div><strong>Notifications</strong><span>{notificationData.unreadCount ? `${notificationData.unreadCount} unread` : 'You’re all caught up'}</span></div>
+                            <button type="button" className="notification-mark-all" onClick={markAllRead} disabled={!notificationData.unreadCount || Boolean(notificationAction)}>
+                                <CheckCheck size={14} /> Mark all read
+                            </button>
+                        </header>
+                        {notificationsError && <div className="notification-panel-error" role="alert"><AlertCircle size={15} /><span>{notificationsError}</span><button type="button" onClick={refreshNotifications} aria-label="Retry loading notifications"><RefreshCw size={14} /></button></div>}
+                        {notificationsLoading ? <div className="notification-panel-state" role="status"><LoaderCircle size={17} className="notification-spinner" /> Loading notifications…</div>
+                            : notificationData.notifications.length === 0 ? <div className="notification-panel-state">You don’t have any notifications yet.</div>
+                                : <ul className="notification-list">{notificationData.notifications.map((notification) => <li key={notification.id}>
+                                    <button className={`notification-item${notification.readAt ? '' : ' is-unread'}`} type="button" onClick={() => openNotification(notification)} disabled={Boolean(notificationAction)}>
+                                        <span className="notification-item-marker" aria-hidden="true" />
+                                        <span className="notification-item-content"><strong>{notification.title}</strong><span>{notification.message}</span><time dateTime={notification.createdAt}>{new Date(notification.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</time></span>
+                                        {notificationAction === String(notification.id) && <LoaderCircle size={15} className="notification-spinner" />}
+                                    </button>
+                                </li>)}</ul>}
+                    </section>}
+                </div>
 
                 <button
                     className="topbar-icon-button"

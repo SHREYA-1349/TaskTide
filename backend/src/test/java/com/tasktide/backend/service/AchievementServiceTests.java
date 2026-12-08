@@ -25,6 +25,7 @@ class AchievementServiceTests {
     @Mock private XpLedgerRepository ledger;
     @Mock private AchievementUnlockRepository unlocks;
     @Mock private CurrentUserService currentUser;
+    @Mock private NotificationService notifications;
     @Mock private AppUser owner;
     @InjectMocks private AchievementService achievements;
 
