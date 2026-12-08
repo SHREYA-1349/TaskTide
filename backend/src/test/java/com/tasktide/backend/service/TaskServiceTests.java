@@ -9,6 +9,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
 
 import com.tasktide.backend.repository.TaskRepository;
+import com.tasktide.backend.repository.GoalRepository;
+import com.tasktide.backend.goal.Goal;
 import com.tasktide.backend.repository.TimetableEntryRepository;
 import com.tasktide.backend.task.Task;
 import com.tasktide.backend.user.AppUser;
@@ -23,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class TaskServiceTests {
     @Mock private TaskRepository taskRepository;
+    @Mock private GoalRepository goalRepository;
     @Mock private TimetableEntryRepository timetableEntries;
     @Mock private CurrentUserService currentUser;
     @Mock private AchievementService achievements;
@@ -70,6 +73,35 @@ class TaskServiceTests {
         Task result = taskService.updateTask(11L, task("COMPLETED"));
 
         assertEquals(completedAt, result.getCompletedAt());
+    }
+
+    @Test
+    void linksTaskOnlyToAGoalOwnedByTheSignedInUser() {
+        Task task = task("TODO");
+        Goal goal = new Goal();
+        when(currentUser.getUserId()).thenReturn(7L);
+        when(taskRepository.findByIdAndOwner_Id(11L, 7L)).thenReturn(Optional.of(task));
+        when(goalRepository.findByIdAndOwner_Id(4L, 7L)).thenReturn(Optional.of(goal));
+        when(taskRepository.save(task)).thenReturn(task);
+
+        Task linked = taskService.linkGoal(11L, 4L);
+
+        assertEquals(goal, linked.getGoal());
+        verify(taskRepository).save(task);
+    }
+
+    @Test
+    void unlinkingTaskClearsItsGoal() {
+        Task task = task("TODO");
+        task.setGoal(new Goal());
+        when(currentUser.getUserId()).thenReturn(7L);
+        when(taskRepository.findByIdAndOwner_Id(11L, 7L)).thenReturn(Optional.of(task));
+        when(taskRepository.save(task)).thenReturn(task);
+
+        Task unlinked = taskService.unlinkGoal(11L);
+
+        assertNull(unlinked.getGoal());
+        verify(taskRepository).save(task);
     }
 
     private Task task(String status) {

@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.tasktide.backend.project.Project;
+import com.tasktide.backend.goal.Goal;
 import com.tasktide.backend.user.AppUser;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -59,6 +60,11 @@ public class Task {
     @JoinColumn(name = "project_id")
     @JsonIgnore
     private Project project;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "goal_id", foreignKey = @ForeignKey(name = "fk_task_goal"))
+    @JsonIgnore
+    private Goal goal;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = true)
     @JoinColumn(name = "owner_id")
@@ -152,6 +158,12 @@ public class Task {
     public void setProject(Project project) {
         this.project = project;
     }
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public Long getGoalId() { return goal == null ? null : goal.getId(); }
+
+    public Goal getGoal() { return goal; }
+    public void setGoal(Goal goal) { this.goal = goal; }
 
     public AppUser getOwner() { return owner; }
     public void setOwner(AppUser owner) { this.owner = owner; }

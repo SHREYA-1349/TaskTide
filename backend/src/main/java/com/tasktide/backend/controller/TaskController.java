@@ -48,6 +48,16 @@ public class TaskController {
         return taskService.updateTask(id, task);
     }
 
+    @PutMapping("/{id}/goal/{goalId}")
+    public Task linkGoal(@PathVariable Long id, @PathVariable Long goalId) {
+        return taskService.linkGoal(id, goalId);
+    }
+
+    @DeleteMapping("/{id}/goal")
+    public Task unlinkGoal(@PathVariable Long id) {
+        return taskService.unlinkGoal(id);
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
         taskService.deleteTask(id);

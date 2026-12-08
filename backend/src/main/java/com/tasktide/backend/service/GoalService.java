@@ -4,6 +4,7 @@ import com.tasktide.backend.goal.Goal;
 import com.tasktide.backend.goal.KeyResult;
 import com.tasktide.backend.repository.GoalRepository;
 import com.tasktide.backend.repository.KeyResultRepository;
+import com.tasktide.backend.repository.TaskRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,13 +16,15 @@ public class GoalService {
     private final KeyResultRepository keyResultRepository;
     private final CurrentUserService currentUser;
     private final AchievementService achievements;
+    private final TaskRepository taskRepository;
 
     public GoalService(GoalRepository goalRepository, KeyResultRepository keyResultRepository, CurrentUserService currentUser,
-                       AchievementService achievements) {
+                       AchievementService achievements, TaskRepository taskRepository) {
         this.goalRepository = goalRepository;
         this.keyResultRepository = keyResultRepository;
         this.currentUser = currentUser;
         this.achievements = achievements;
+        this.taskRepository = taskRepository;
     }
 
     @Transactional
@@ -56,6 +59,9 @@ public class GoalService {
     @Transactional
     public void deleteGoal(Long id) {
         Goal goal = getGoal(id);
+        List<com.tasktide.backend.task.Task> linkedTasks = taskRepository.findByGoal_IdAndOwner_Id(id, currentUser.getUserId());
+        linkedTasks.forEach(task -> task.setGoal(null));
+        taskRepository.saveAll(linkedTasks);
         keyResultRepository.deleteByGoal_Id(id);
         goalRepository.delete(goal);
     }

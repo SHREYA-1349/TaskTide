@@ -21,6 +21,13 @@ import jakarta.persistence.ManyToOne;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.DayOfWeek;
+import java.util.HashSet;
+import java.util.Set;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 
 @Entity
 @Table(name = "habits")
@@ -49,6 +56,16 @@ public class Habit {
     private Integer targetDaysPerWeek = 7;
 
     private LocalTime preferredTime;
+
+    @Min(value = 5, message = "Habit duration must be at least 5 minutes")
+    @Max(value = 1440, message = "Habit duration cannot exceed 1440 minutes")
+    private Integer estimatedDurationMinutes;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "habit_schedule_days", joinColumns = @JoinColumn(name = "habit_id"))
+    @Column(name = "day_of_week", nullable = false, length = 12)
+    @Enumerated(EnumType.STRING)
+    private Set<DayOfWeek> scheduledDays = new HashSet<>();
 
     @Column(nullable = false)
     private boolean active = true;
@@ -85,6 +102,10 @@ public class Habit {
     public void setTargetDaysPerWeek(Integer targetDaysPerWeek) { this.targetDaysPerWeek = targetDaysPerWeek; }
     public LocalTime getPreferredTime() { return preferredTime; }
     public void setPreferredTime(LocalTime preferredTime) { this.preferredTime = preferredTime; }
+    public Integer getEstimatedDurationMinutes() { return estimatedDurationMinutes; }
+    public void setEstimatedDurationMinutes(Integer estimatedDurationMinutes) { this.estimatedDurationMinutes = estimatedDurationMinutes; }
+    public Set<DayOfWeek> getScheduledDays() { return scheduledDays; }
+    public void setScheduledDays(Set<DayOfWeek> scheduledDays) { this.scheduledDays = scheduledDays == null ? new HashSet<>() : new HashSet<>(scheduledDays); }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
     public LocalDateTime getCreatedAt() { return createdAt; }

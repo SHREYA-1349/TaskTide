@@ -38,6 +38,8 @@ public class HabitService {
         habit.setCategory(updates.getCategory());
         habit.setTargetDaysPerWeek(updates.getTargetDaysPerWeek());
         habit.setPreferredTime(updates.getPreferredTime());
+        habit.setEstimatedDurationMinutes(updates.getEstimatedDurationMinutes());
+        habit.setScheduledDays(updates.getScheduledDays());
         habit.setActive(updates.isActive());
         return habitRepository.save(habit);
     }
