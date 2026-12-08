@@ -17,6 +17,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth/useAuth';
 import { getNotifications, markAllNotificationsRead, markNotificationRead } from '../api/notifications';
+import { searchWorkspace } from '../api/search';
 
 const pageNames = {
     '/': 'Home',
@@ -37,6 +38,14 @@ function Topbar({ onMenuClick, menuExpanded = false }) {
     const navigate = useNavigate();
     const { user, logout } = useAuth();
     const [profileOpen, setProfileOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState(() => new URLSearchParams(location.search).get('q') || '');
+    const [searchResults, setSearchResults] = useState([]);
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [searchLoading, setSearchLoading] = useState(false);
+    const [searchError, setSearchError] = useState('');
+    const [activeSearchIndex, setActiveSearchIndex] = useState(-1);
+    const searchWrapRef = useRef(null);
+    const searchInputRef = useRef(null);
     const [notificationsOpen, setNotificationsOpen] = useState(false);
     const [notificationData, setNotificationData] = useState({ unreadCount: 0, notifications: [] });
     const [notificationsLoading, setNotificationsLoading] = useState(true);
@@ -45,6 +54,62 @@ function Topbar({ onMenuClick, menuExpanded = false }) {
     const notificationPanelRef = useRef(null);
 
     const currentPage = pageNames[location.pathname] || 'Home';
+
+    useEffect(() => {
+        const query = searchQuery.trim();
+        if (query.length < 2) return undefined;
+        let active = true;
+        const timeout = window.setTimeout(async () => {
+            setSearchLoading(true);
+            setSearchError('');
+            try {
+                const response = await searchWorkspace(query);
+                if (active) {
+                    setSearchResults(response.results || []);
+                    setSearchOpen(true);
+                }
+            } catch (error) {
+                if (active) setSearchError(error.message || 'Could not search your workspace.');
+            } finally {
+                if (active) setSearchLoading(false);
+            }
+        }, 250);
+        return () => {
+            active = false;
+            window.clearTimeout(timeout);
+        };
+    }, [searchQuery]);
+
+    useEffect(() => {
+        const focusSearchShortcut = (event) => {
+            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+                event.preventDefault();
+                searchInputRef.current?.focus();
+                setSearchOpen(true);
+            }
+        };
+        document.addEventListener('keydown', focusSearchShortcut);
+        return () => document.removeEventListener('keydown', focusSearchShortcut);
+    }, []);
+
+    useEffect(() => {
+        if (!searchOpen) return undefined;
+        const closeOnOutsideClick = (event) => {
+            if (!searchWrapRef.current?.contains(event.target)) setSearchOpen(false);
+        };
+        const closeOnEscape = (event) => {
+            if (event.key === 'Escape') {
+                setSearchOpen(false);
+                searchInputRef.current?.blur();
+            }
+        };
+        document.addEventListener('pointerdown', closeOnOutsideClick);
+        document.addEventListener('keydown', closeOnEscape);
+        return () => {
+            document.removeEventListener('pointerdown', closeOnOutsideClick);
+            document.removeEventListener('keydown', closeOnEscape);
+        };
+    }, [searchOpen]);
 
     const refreshNotifications = useCallback(async () => {
         setNotificationsLoading(true);
@@ -127,10 +192,45 @@ function Topbar({ onMenuClick, menuExpanded = false }) {
         }
     };
 
-    const searchTasks = (event) => {
+    const updateSearchQuery = (event) => {
+        const query = event.target.value;
+        setSearchQuery(query);
+        setSearchOpen(true);
+        setActiveSearchIndex(-1);
+        setSearchResults([]);
+        setSearchError('');
+        if (query.trim().length < 2) {
+            setSearchLoading(false);
+        } else {
+            setSearchLoading(true);
+        }
+    };
+
+    const openSearchResult = (result) => {
+        const targetPath = result.targetPath === '/tasks' || result.targetPath === '/goals' ? result.targetPath : '/';
+        setSearchOpen(false);
+        setSearchQuery('');
+        setSearchResults([]);
+        navigate(targetPath);
+    };
+
+    const handleSearchKeyDown = (event) => {
+        if (event.key === 'ArrowDown' && searchResults.length) {
+            event.preventDefault();
+            setSearchOpen(true);
+            setActiveSearchIndex((index) => Math.min(index + 1, searchResults.length - 1));
+        } else if (event.key === 'ArrowUp' && searchResults.length) {
+            event.preventDefault();
+            setActiveSearchIndex((index) => Math.max(index - 1, 0));
+        } else if (event.key === 'Enter' && searchResults.length) {
+            event.preventDefault();
+            openSearchResult(searchResults[activeSearchIndex >= 0 ? activeSearchIndex : 0]);
+        }
+    };
+
+    const handleSearchSubmit = (event) => {
         event.preventDefault();
-        const query = new FormData(event.currentTarget).get('q').trim();
-        navigate(query ? `/?q=${encodeURIComponent(query)}` : '/');
+        if (searchResults.length) openSearchResult(searchResults[activeSearchIndex >= 0 ? activeSearchIndex : 0]);
     };
 
     const handleLogout = async () => {
@@ -158,18 +258,40 @@ function Topbar({ onMenuClick, menuExpanded = false }) {
             </div>
 
             {/* Search */}
-            <form className="topbar-search" role="search" onSubmit={searchTasks}>
-                <Search size={18} />
-                <input
-                    type="search"
-                    key={location.search}
-                    name="q"
-                    placeholder="Search tasks..."
-                    aria-label="Search tasks"
-                    defaultValue={new URLSearchParams(location.search).get('q') || ''}
-                />
-                <kbd>⌘ K</kbd>
-            </form>
+            <div className="topbar-search-wrap" ref={searchWrapRef}>
+                <form className="topbar-search" role="search" onSubmit={handleSearchSubmit}>
+                    <Search size={18} />
+                    <input
+                        ref={searchInputRef}
+                        type="search"
+                        name="q"
+                        placeholder="Search tasks, goals, habits..."
+                        aria-label="Search tasks, goals, and habits"
+                        aria-autocomplete="list"
+                        aria-controls="topbar-search-results"
+                        aria-expanded={searchOpen}
+                        aria-activedescendant={activeSearchIndex >= 0 ? `topbar-search-result-${activeSearchIndex}` : undefined}
+                        value={searchQuery}
+                        onChange={updateSearchQuery}
+                        onFocus={() => { if (searchQuery.trim()) setSearchOpen(true); }}
+                        onKeyDown={handleSearchKeyDown}
+                    />
+                    <kbd>⌘ K</kbd>
+                </form>
+                {searchOpen && <section className="topbar-search-results" id="topbar-search-results" aria-label="Search results" aria-busy={searchLoading}>
+                    {searchQuery.trim().length < 2 ? <p className="topbar-search-message">Type at least 2 characters to search saved tasks, goals, and habits.</p>
+                        : searchLoading ? <p className="topbar-search-message" role="status"><LoaderCircle size={15} className="notification-spinner" /> Searching your workspace…</p>
+                            : searchError ? <p className="topbar-search-message topbar-search-error" role="alert">{searchError}</p>
+                                : searchResults.length === 0 ? <p className="topbar-search-message">No matching tasks, goals, or habits found.</p>
+                                    : <ul role="listbox">{searchResults.map((result, index) => <li key={`${result.type}-${result.id}`} role="presentation">
+                                        <button id={`topbar-search-result-${index}`} className={`topbar-search-result${activeSearchIndex === index ? ' is-active' : ''}`} role="option" aria-selected={activeSearchIndex === index} type="button" onMouseEnter={() => setActiveSearchIndex(index)} onClick={() => openSearchResult(result)}>
+                                            <span className="topbar-search-result-type">{result.type === 'TASK' ? 'Task' : result.type === 'GOAL' ? 'Goal' : 'Habit'}</span>
+                                            <span className="topbar-search-result-copy"><strong>{result.title}</strong>{result.description && <small>{result.description}</small>}</span>
+                                        </button>
+                                    </li>)}</ul>}
+                    {searchResults.length > 0 && <p className="topbar-search-hint">Use ↑ ↓ to choose · Enter to open · Esc to close</p>}
+                </section>}
+            </div>
 
             {/* Actions */}
             <div className="topbar-actions">
