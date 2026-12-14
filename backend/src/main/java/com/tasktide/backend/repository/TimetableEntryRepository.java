@@ -10,4 +10,6 @@ public interface TimetableEntryRepository extends JpaRepository<TimetableEntry, 
     void deleteByOwner_IdAndScheduleDateAndGeneratedTrue(Long ownerId, LocalDate scheduleDate);
     List<TimetableEntry> findByOwner_Id(Long ownerId);
     void deleteByTask_IdAndOwner_Id(Long taskId, Long ownerId);
+    void deleteByHabit_IdAndOwner_IdAndGeneratedTrue(Long habitId, Long ownerId);
+    void deleteByHabit_IdAndOwner_Id(Long habitId, Long ownerId);
 }

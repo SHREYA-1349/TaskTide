@@ -1,14 +1,18 @@
 package com.tasktide.backend.service;
 
 import com.tasktide.backend.repository.TaskRepository;
+import com.tasktide.backend.repository.HabitRepository;
 import com.tasktide.backend.repository.TimetableEntryRepository;
 import com.tasktide.backend.repository.TimetableSettingsRepository;
 import com.tasktide.backend.task.Task;
+import com.tasktide.backend.habit.Habit;
 import com.tasktide.backend.timetable.TimetableDtos;
 import com.tasktide.backend.timetable.TimetableEntry;
 import com.tasktide.backend.timetable.TimetableSettings;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.DayOfWeek;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -23,13 +27,16 @@ public class TimetableService {
     private final TimetableEntryRepository entries;
     private final TimetableSettingsRepository settingsRepository;
     private final CurrentUserService currentUser;
+    private final HabitRepository habits;
 
     public TimetableService(TaskRepository tasks, TimetableEntryRepository entries,
-                            TimetableSettingsRepository settingsRepository, CurrentUserService currentUser) {
+                            TimetableSettingsRepository settingsRepository, CurrentUserService currentUser,
+                            HabitRepository habits) {
         this.tasks = tasks;
         this.entries = entries;
         this.settingsRepository = settingsRepository;
         this.currentUser = currentUser;
+        this.habits = habits;
     }
 
     @Transactional
@@ -62,7 +69,7 @@ public class TimetableService {
                 .mapToInt(entry -> (int) java.time.Duration.between(entry.getStartTime(), entry.getEndTime()).toMinutes()).sum();
         List<TimetableDtos.EntryResponse> responseEntries = dayEntries.stream().map(this::entryResponse).toList();
         return new TimetableDtos.DayResponse(date, settingsResponse(settingsRepository.findByOwner_Id(ownerId).orElseGet(() -> new TimetableSettings(currentUser.getUser()))),
-                responseEntries, List.of(), focusMinutes);
+                responseEntries, List.of(), List.of(), focusMinutes);
     }
 
     @Transactional
@@ -72,6 +79,47 @@ public class TimetableService {
         entries.deleteByOwner_IdAndScheduleDateAndGeneratedTrue(ownerId, date);
         List<TimetableEntry> commitments = entries.findByOwner_IdAndScheduleDateOrderByStartTimeAsc(ownerId, date).stream()
                 .filter(entry -> !entry.isGenerated() && ("FIXED".equals(entry.getEntryType()) || "TASK".equals(entry.getEntryType()))).toList();
+        List<TimetableDtos.UnscheduledHabit> unscheduledHabits = new ArrayList<>();
+        List<TimetableEntry> schedulingBlocks = new ArrayList<>(commitments);
+        List<Habit> todaysHabits = habits.findByOwner_Id(ownerId).stream()
+                .filter(Habit::isActive)
+                .filter(habit -> habit.getScheduledDays() != null && habit.getScheduledDays().contains(date.getDayOfWeek()))
+                .sorted(Comparator.comparing(Habit::getPreferredTime, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Habit::getName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .toList();
+        for (Habit habit : todaysHabits) {
+            if (habit.getPreferredTime() == null || habit.getEstimatedDurationMinutes() == null) {
+                unscheduledHabits.add(new TimetableDtos.UnscheduledHabit(habit.getId(), habit.getName(),
+                        "Add a preferred time and duration to schedule this habit."));
+                continue;
+            }
+            LocalTime habitStart = habit.getPreferredTime();
+            if (habitStart.isBefore(settings.getWorkdayStart()) || !habitStart.isBefore(settings.getWorkdayEnd())
+                    || Duration.between(habitStart, settings.getWorkdayEnd()).toMinutes() < habit.getEstimatedDurationMinutes()) {
+                unscheduledHabits.add(new TimetableDtos.UnscheduledHabit(habit.getId(), habit.getName(),
+                        "This habit does not fit inside your saved workday."));
+                continue;
+            }
+            LocalTime habitEnd = habitStart.plusMinutes(habit.getEstimatedDurationMinutes());
+            boolean overlaps = schedulingBlocks.stream().anyMatch(block -> habitStart.isBefore(block.getEndTime())
+                    && habitEnd.isAfter(block.getStartTime()));
+            if (overlaps) {
+                unscheduledHabits.add(new TimetableDtos.UnscheduledHabit(habit.getId(), habit.getName(),
+                        "This habit overlaps another scheduled block."));
+                continue;
+            }
+            TimetableEntry habitBlock = new TimetableEntry();
+            habitBlock.setScheduleDate(date);
+            habitBlock.setStartTime(habitStart);
+            habitBlock.setEndTime(habitEnd);
+            habitBlock.setEntryType("HABIT");
+            habitBlock.setTitle(habit.getName());
+            habitBlock.setHabit(habit);
+            habitBlock.setGenerated(true);
+            habitBlock.setOwner(currentUser.getUser());
+            schedulingBlocks.add(entries.save(habitBlock));
+        }
+        schedulingBlocks.sort(Comparator.comparing(TimetableEntry::getStartTime));
         List<Task> openTasks = tasks.findByOwner_Id(ownerId).stream()
                 .filter(task -> !"COMPLETED".equals(task.getStatus()))
                 .filter(task -> task.getDueDate() == null || !task.getDueDate().isAfter(date))
@@ -98,7 +146,7 @@ public class TimetableService {
             }
         }
         LocalTime segmentStart = settings.getWorkdayStart();
-        for (TimetableEntry commitment : commitments) {
+        for (TimetableEntry commitment : schedulingBlocks) {
             focusMinutes = scheduleSegment(date, segmentStart, commitment.getStartTime(), estimableTasks,
                     scheduledIds, unscheduled, settings, focusMinutes);
             segmentStart = commitment.getEndTime();
@@ -111,7 +159,7 @@ public class TimetableService {
                     ? "Daily focus limit reached." : "Does not fit around fixed commitments in the remaining workday.";
             unscheduled.add(new TimetableDtos.UnscheduledTask(task.getId(), task.getTitle(), task.getEstimatedDurationMinutes(), reason));
         }
-        return dayResponse(date, settings, unscheduled, focusMinutes);
+        return dayResponse(date, settings, unscheduled, unscheduledHabits, focusMinutes);
     }
 
     @Transactional
@@ -232,14 +280,18 @@ public class TimetableService {
     }
 
     private TimetableDtos.DayResponse dayResponse(LocalDate date, TimetableSettings settings,
-                                                   List<TimetableDtos.UnscheduledTask> unscheduled, int focusMinutes) {
+                                                   List<TimetableDtos.UnscheduledTask> unscheduled,
+                                                   List<TimetableDtos.UnscheduledHabit> unscheduledHabits, int focusMinutes) {
         List<TimetableDtos.EntryResponse> responseEntries = entries.findByOwner_IdAndScheduleDateOrderByStartTimeAsc(currentUser.getUserId(), date)
                 .stream().map(this::entryResponse).toList();
-        return new TimetableDtos.DayResponse(date, settingsResponse(settings), responseEntries, unscheduled, focusMinutes);
+        return new TimetableDtos.DayResponse(date, settingsResponse(settings), responseEntries, unscheduled, unscheduledHabits, focusMinutes);
     }
 
     private TimetableDtos.EntryResponse entryResponse(TimetableEntry entry) {
         return new TimetableDtos.EntryResponse(entry.getId(), entry.getTask() == null ? null : entry.getTask().getId(),
+                entry.getTask() == null ? null : entry.getTask().getGoalId(),
+                entry.getHabit() == null ? null : entry.getHabit().getId(),
+                entry.getTask() == null || entry.getTask().getGoal() == null ? null : entry.getTask().getGoal().getTitle(),
                 entry.getTask() == null ? entry.getTitle() : entry.getTask().getTitle(), entry.getScheduleDate(),
                 entry.getStartTime(), entry.getEndTime(), entry.getEntryType(), !entry.isGenerated());
     }

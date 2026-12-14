@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     AlertCircle,
     CalendarDays,
@@ -37,8 +38,9 @@ import {
 
 const goalStatuses = ['ACTIVE', 'ON_TRACK', 'NEEDS_ATTENTION', 'COMPLETED', 'ON_HOLD'];
 const weekLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const scheduleDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 const blankGoal = () => ({ title: '', description: '', category: '', status: 'ACTIVE', targetDate: '' });
-const blankHabit = () => ({ name: '', description: '', category: '', targetDaysPerWeek: 5, preferredTime: '', active: true });
+const blankHabit = () => ({ name: '', description: '', category: '', targetDaysPerWeek: 5, preferredTime: '09:00', estimatedDurationMinutes: '30', scheduledDays: scheduleDays.slice(0, 5), active: true });
 const blankKeyResult = () => ({ title: '', currentValue: '0', targetValue: '', unit: '' });
 
 function dateKey(date) {
@@ -91,6 +93,7 @@ function habitStreak(completions = []) {
 }
 
 function GoalsHabits() {
+    const navigate = useNavigate();
     const [goals, setGoals] = useState([]);
     const [habits, setHabits] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -162,7 +165,7 @@ function GoalsHabits() {
         if (type === 'goal') {
             setForm(item ? { title: item.title || '', description: item.description || '', category: item.category || '', status: item.status || 'ACTIVE', targetDate: item.targetDate || '' } : blankGoal());
         } else if (type === 'habit') {
-            setForm(item ? { name: item.name || '', description: item.description || '', category: item.category || '', targetDaysPerWeek: item.targetDaysPerWeek || 5, preferredTime: item.preferredTime || '', active: item.active ?? true } : blankHabit());
+            setForm(item ? { name: item.name || '', description: item.description || '', category: item.category || '', targetDaysPerWeek: item.targetDaysPerWeek || 5, preferredTime: item.preferredTime?.slice(0, 5) || '', estimatedDurationMinutes: item.estimatedDurationMinutes == null ? '' : String(item.estimatedDurationMinutes), scheduledDays: item.scheduledDays || [], active: item.active ?? true } : blankHabit());
         } else {
             setForm(item ? { title: item.title || '', currentValue: String(item.currentValue ?? 0), targetValue: String(item.targetValue ?? ''), unit: item.unit || '' } : blankKeyResult());
         }
@@ -172,6 +175,15 @@ function GoalsHabits() {
     const changeForm = (event) => {
         const { name, value, type, checked } = event.target;
         setForm((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }));
+    };
+
+    const toggleScheduleDay = (day) => {
+        setForm((current) => ({
+            ...current,
+            scheduledDays: current.scheduledDays.includes(day)
+                ? current.scheduledDays.filter((value) => value !== day)
+                : [...current.scheduledDays, day],
+        }));
     };
 
     const saveRecord = async (event) => {
@@ -198,7 +210,7 @@ function GoalsHabits() {
                     setGoals((current) => [{ ...created, keyResults: [] }, ...current]);
                 }
             } else if (modal === 'habit') {
-                const payload = { name: form.name.trim(), description: form.description.trim(), category: form.category.trim(), targetDaysPerWeek: Number(form.targetDaysPerWeek), preferredTime: form.preferredTime || null, active: Boolean(form.active) };
+                const payload = { name: form.name.trim(), description: form.description.trim(), category: form.category.trim(), targetDaysPerWeek: Number(form.targetDaysPerWeek), preferredTime: form.preferredTime ? `${form.preferredTime}:00` : null, estimatedDurationMinutes: form.estimatedDurationMinutes === '' ? null : Number(form.estimatedDurationMinutes), scheduledDays: form.scheduledDays, active: Boolean(form.active) };
                 if (editingItem) {
                     const updated = await updateHabit(editingItem.id, payload);
                     setHabits((current) => current.map((habit) => habit.id === updated.id ? { ...habit, ...updated } : habit));
@@ -287,7 +299,7 @@ function GoalsHabits() {
                     <button type="button" className="gh-secondary-button" onClick={() => setAuditOpen((open) => !open)}><History size={15} /> {auditOpen ? 'Close history' : 'Habit history'}</button>
                     <button type="button" className="gh-secondary-button" onClick={() => showModal('goal')}><Flag size={15} /> New goal</button>
                     <button type="button" className="gh-primary-button" onClick={() => showModal('habit')}><Plus size={16} /> Create routine</button>
-                    <button type="button" className="gh-disabled-button" disabled title="Timetable generation is not available yet"><Sparkles size={15} /> Auto-align</button>
+                    <button type="button" className="gh-auto-align-button" onClick={() => navigate('/timetable', { state: { autoGenerateTimetable: true } })} title="Generate today's plan with your saved habits"><Sparkles size={15} /> Auto-align</button>
                 </div>
             </header>
 
@@ -311,7 +323,7 @@ function GoalsHabits() {
                             {loading ? <div className="gh-loading" role="status"><span className="loading-spinner" /> Loading goals and habits…</div> : !visibleHabits.length ? <div className="gh-empty"><CircleCheck size={23} /><strong>{habits.length ? 'No routines in this category.' : 'No routines yet.'}</strong><p>{habits.length ? 'Choose another category to see your routines.' : 'Create a routine to start recording real completion history.'}</p>{!habits.length && <button type="button" className="gh-primary-button" onClick={() => showModal('habit')}><Plus size={15} /> Create routine</button>}</div> : visibleHabits.map((habit) => {
                                 const streak = habitStreak(habit.completions);
                                 return <div className={`gh-habit-row${habit.active ? '' : ' inactive'}`} role="row" key={habit.id}>
-                                    <div className="gh-habit-name" role="cell"><span className="gh-habit-mark"><Check size={13} /></span><div><strong>{habit.name}</strong><small>{habit.category || 'Uncategorized'}{habit.preferredTime ? ` · ${habit.preferredTime.slice(0, 5)}` : ''}</small></div></div>
+                                    <div className="gh-habit-name" role="cell"><span className="gh-habit-mark"><Check size={13} /></span><div><strong>{habit.name}</strong><small>{habit.category || 'Uncategorized'}{habit.preferredTime ? ` · ${habit.preferredTime.slice(0, 5)}` : ''}{habit.estimatedDurationMinutes ? ` · ${habit.estimatedDurationMinutes} min` : ''}</small></div></div>
                                     <span className="gh-habit-target" role="cell">{habit.targetDaysPerWeek}/wk</span>
                                     {weekDates.map((day) => {
                                         const value = dateKey(day);
@@ -354,13 +366,13 @@ function GoalsHabits() {
                         return <div key={key} title={`${count} completions`}><span style={{ height: `${Math.max(5, Math.round(count / max * 100))}%` }} className={count ? 'has-completion' : ''} /><small>{weekLabels[index][0]}</small></div>;
                     })}</div><p className="gh-side-note">{weekDone} completion records against {weekTarget} target days this week.</p></section>
                     <section className="gh-side-card"><div className="gh-side-card-heading"><div><Flag size={17} /><h2>Next goal target</h2></div></div>{upcomingGoal ? <div className="gh-upcoming-goal"><strong>{upcomingGoal.title}</strong><span>{formatDate(upcomingGoal.targetDate)}</span><small>{upcomingGoal.keyResults.length} key results · {goalProgress(upcomingGoal.keyResults) == null ? 'progress not set' : `${goalProgress(upcomingGoal.keyResults)}% progress`}</small></div> : <p className="gh-side-note">No upcoming goal target dates have been set.</p>}</section>
-                    <section className="gh-side-card gh-honesty-card"><Sparkles size={17} /><h2>Connected to your records</h2><p>Habit streaks and goal progress use saved completion dates and key-result values. Timetable sync, XP, and predictive insights aren’t available yet.</p></section>
+                    <section className="gh-side-card gh-honesty-card"><Sparkles size={17} /><h2>Connected to your records</h2><p>Habit streaks and goal progress use saved completion dates and key-result values. Scheduled habits are reserved in your generated timetable.</p></section>
                 </aside>
             </div>
 
             {modal && <div className="gh-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setModal(null); }}><section className="gh-modal" role="dialog" aria-modal="true" aria-labelledby="gh-modal-title"><header><div><p className="gh-section-label">GOALS &amp; HABITS</p><h2 id="gh-modal-title">{modalTitle}</h2></div><button type="button" className="gh-icon-button" aria-label="Close form" onClick={() => setModal(null)} disabled={saving}><X size={18} /></button></header><form onSubmit={saveRecord} noValidate>
                 {modal === 'goal' && <><label htmlFor="gh-goal-title">Goal title</label><input id="gh-goal-title" name="title" value={form.title} onChange={changeForm} maxLength={150} autoFocus placeholder="What do you want to achieve?" /><label htmlFor="gh-goal-description">Description <span>Optional</span></label><textarea id="gh-goal-description" name="description" value={form.description} onChange={changeForm} maxLength={1000} rows={3} placeholder="Add context for this goal…" /><div className="gh-form-grid"><div><label htmlFor="gh-goal-category">Category <span>Optional</span></label><input id="gh-goal-category" name="category" value={form.category} onChange={changeForm} maxLength={60} placeholder="Personal, learning…" /></div><div><label htmlFor="gh-goal-status">Status</label><select id="gh-goal-status" name="status" value={form.status} onChange={changeForm}>{goalStatuses.map((status) => <option key={status} value={status}>{titleCase(status)}</option>)}</select></div></div><label htmlFor="gh-goal-date">Target date <span>Optional</span></label><input id="gh-goal-date" type="date" name="targetDate" value={form.targetDate} onChange={changeForm} /></>}
-                {modal === 'habit' && <><label htmlFor="gh-habit-name">Routine name</label><input id="gh-habit-name" name="name" value={form.name} onChange={changeForm} maxLength={120} autoFocus placeholder="What routine do you want to build?" /><label htmlFor="gh-habit-description">Description <span>Optional</span></label><textarea id="gh-habit-description" name="description" value={form.description} onChange={changeForm} maxLength={500} rows={3} placeholder="Add a reminder or detail…" /><div className="gh-form-grid"><div><label htmlFor="gh-habit-category">Category <span>Optional</span></label><input id="gh-habit-category" name="category" value={form.category} onChange={changeForm} maxLength={60} placeholder="Focus, wellbeing…" /></div><div><label htmlFor="gh-habit-target">Days per week</label><select id="gh-habit-target" name="targetDaysPerWeek" value={form.targetDaysPerWeek} onChange={changeForm}>{[1, 2, 3, 4, 5, 6, 7].map((days) => <option key={days} value={days}>{days} {days === 1 ? 'day' : 'days'}</option>)}</select></div></div><label htmlFor="gh-habit-time">Preferred time <span>Optional</span></label><input id="gh-habit-time" type="time" name="preferredTime" value={form.preferredTime} onChange={changeForm} /><label className="gh-active-toggle"><input type="checkbox" name="active" checked={form.active} onChange={changeForm} /> Active routine</label></>}
+                {modal === 'habit' && <><label htmlFor="gh-habit-name">Routine name</label><input id="gh-habit-name" name="name" value={form.name} onChange={changeForm} maxLength={120} autoFocus placeholder="What routine do you want to build?" /><label htmlFor="gh-habit-description">Description <span>Optional</span></label><textarea id="gh-habit-description" name="description" value={form.description} onChange={changeForm} maxLength={500} rows={3} placeholder="Add a reminder or detail…" /><div className="gh-form-grid"><div><label htmlFor="gh-habit-category">Category <span>Optional</span></label><input id="gh-habit-category" name="category" value={form.category} onChange={changeForm} maxLength={60} placeholder="Focus, wellbeing…" /></div><div><label htmlFor="gh-habit-target">Days per week</label><select id="gh-habit-target" name="targetDaysPerWeek" value={form.targetDaysPerWeek} onChange={changeForm}>{[1, 2, 3, 4, 5, 6, 7].map((days) => <option key={days} value={days}>{days} {days === 1 ? 'day' : 'days'}</option>)}</select></div></div><label htmlFor="gh-habit-time">Preferred time <span>Optional</span></label><input id="gh-habit-time" type="time" name="preferredTime" value={form.preferredTime} onChange={changeForm} /><div className="gh-form-grid"><div><label htmlFor="gh-habit-duration">Time needed <span>Optional</span></label><input id="gh-habit-duration" type="number" name="estimatedDurationMinutes" value={form.estimatedDurationMinutes} onChange={changeForm} min="5" max="1440" step="5" placeholder="30" /></div><div className="gh-schedule-days"><span>Schedule on <span>Optional</span></span><div role="group" aria-label="Days to schedule this habit">{weekLabels.map((label, index) => <button type="button" key={scheduleDays[index]} className={form.scheduledDays.includes(scheduleDays[index]) ? 'selected' : ''} aria-pressed={form.scheduledDays.includes(scheduleDays[index])} onClick={() => toggleScheduleDay(scheduleDays[index])}>{label}</button>)}</div></div></div><p className="gh-schedule-hint">The timetable uses selected days, preferred time, and duration to reserve this routine.</p><label className="gh-active-toggle"><input type="checkbox" name="active" checked={form.active} onChange={changeForm} /> Active routine</label></>}
                 {modal === 'keyResult' && <><p className="gh-form-context">For goal: <strong>{parentGoal?.title}</strong></p><label htmlFor="gh-kr-title">Key result</label><input id="gh-kr-title" name="title" value={form.title} onChange={changeForm} maxLength={180} autoFocus placeholder="A measurable result" /><div className="gh-form-grid gh-three-fields"><div><label htmlFor="gh-kr-current">Current value</label><input id="gh-kr-current" type="number" name="currentValue" min="0" step="0.01" value={form.currentValue} onChange={changeForm} /></div><div><label htmlFor="gh-kr-target">Target value</label><input id="gh-kr-target" type="number" name="targetValue" min="0.01" step="0.01" value={form.targetValue} onChange={changeForm} /></div><div><label htmlFor="gh-kr-unit">Unit</label><input id="gh-kr-unit" name="unit" value={form.unit} onChange={changeForm} maxLength={30} placeholder="items" /></div></div></>}
                 {formError && <p className="form-error" role="alert">{formError}</p>}<footer><button type="button" className="gh-cancel-button" onClick={() => setModal(null)} disabled={saving}>Cancel</button><button type="submit" className="gh-primary-button" disabled={saving}>{saving ? 'Saving…' : modal === 'keyResult' ? 'Save key result' : modal === 'goal' ? (editingItem ? 'Save goal' : 'Create goal') : (editingItem ? 'Save routine' : 'Create routine')}</button></footer>
             </form></section></div>}

@@ -2,6 +2,7 @@ package com.tasktide.backend.timetable;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.tasktide.backend.task.Task;
+import com.tasktide.backend.habit.Habit;
 import com.tasktide.backend.user.AppUser;
 import jakarta.persistence.*;
 import java.time.LocalDate;
@@ -30,6 +31,11 @@ public class TimetableEntry {
     @JsonIgnore
     private Task task;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "habit_id", foreignKey = @ForeignKey(name = "fk_timetable_entry_habit"))
+    @JsonIgnore
+    private Habit habit;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = true)
     @JoinColumn(name = "owner_id")
     @JsonIgnore
@@ -50,6 +56,8 @@ public class TimetableEntry {
     public void setGenerated(boolean value) { generated = value; }
     public Task getTask() { return task; }
     public void setTask(Task value) { task = value; }
+    public Habit getHabit() { return habit; }
+    public void setHabit(Habit value) { habit = value; }
     public AppUser getOwner() { return owner; }
     public void setOwner(AppUser value) { owner = value; }
 }

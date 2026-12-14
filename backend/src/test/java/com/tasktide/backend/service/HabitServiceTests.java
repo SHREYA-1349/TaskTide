@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 import com.tasktide.backend.habit.Habit;
 import com.tasktide.backend.repository.HabitCompletionRepository;
 import com.tasktide.backend.repository.HabitRepository;
+import com.tasktide.backend.repository.TimetableEntryRepository;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.EnumSet;
@@ -22,6 +23,7 @@ class HabitServiceTests {
     @Mock private HabitCompletionRepository completions;
     @Mock private CurrentUserService currentUser;
     @Mock private AchievementService achievements;
+    @Mock private TimetableEntryRepository timetableEntries;
     @InjectMocks private HabitService habitService;
 
     @Test

@@ -26,6 +26,14 @@ export function updateTask(id, task) {
     });
 }
 
+export function linkTaskToGoal(taskId, goalId) {
+    return request(`/${taskId}/goal/${goalId}`, { method: 'PUT' });
+}
+
+export function unlinkTaskFromGoal(taskId) {
+    return request(`/${taskId}/goal`, { method: 'DELETE' });
+}
+
 export function deleteTask(id) {
     return request(`/${id}`, { method: 'DELETE' });
 }

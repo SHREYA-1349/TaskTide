@@ -2013,6 +2013,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.managed-task-main > span.managed-task-goal { color: #206267; font-weight: 600; }
 
 .managed-task-row.completed .managed-task-main strong {
   color: #6c726b;
@@ -2182,6 +2183,16 @@
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+
+.task-goal-association { display: grid; gap: 7px; margin-top: 15px; padding: 12px; border: 1px solid #e3e8e1; border-radius: 8px; background: #f7f9f6; }
+.task-goal-association > label { color: #536057; font-size: 10px; font-weight: 600; }
+.task-goal-association > div { display: flex; gap: 7px; }
+.task-goal-association select { min-width: 0; min-height: 35px; flex: 1; padding: 0 8px; color: #344139; background: #fff; border: 1px solid #dfe4dd; border-radius: 6px; font: inherit; font-size: 11px; }
+.task-goal-association button { min-height: 35px; padding: 0 10px; color: #fff; background: #3d7b80; border: 0; border-radius: 6px; font: inherit; font-size: 10px; font-weight: 650; cursor: pointer; }
+.task-goal-association button:hover:not(:disabled) { background: #2b575b; }
+.task-goal-association button:disabled { opacity: .5; cursor: not-allowed; }
+.task-goal-association .form-error { margin: 0; font-size: 10px; }
+.task-goal-success { margin: 0; color: #456d4d; font-size: 10px; }
 
 .inspector-actions,
 .inspector-form-actions {
@@ -3221,13 +3232,14 @@
 .gh-page-header .eyebrow { margin: 0; color: #6c726b; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
 .gh-page-header .eyebrow span { padding: 0 5px; color: #a4aaa3; }
 .gh-header-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px; }
-.gh-primary-button, .gh-secondary-button, .gh-disabled-button { min-height: 35px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 11px; border-radius: 7px; font-size: 10px; font-weight: 600; white-space: nowrap; }
+.gh-primary-button, .gh-secondary-button, .gh-auto-align-button { min-height: 35px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 11px; border-radius: 7px; font-size: 10px; font-weight: 600; white-space: nowrap; }
 .gh-primary-button { border: 1px solid #3d7b80; background: #3d7b80; color: #fff; }
 .gh-primary-button:hover:not(:disabled) { border-color: #2b575b; background: #2b575b; }
 .gh-primary-button:disabled { cursor: wait; opacity: .6; }
 .gh-secondary-button { border: 1px solid #e6e2d9; background: #fff; color: #49554d; }
 .gh-secondary-button:hover { background: #f4f5f1; }
-.gh-disabled-button { border: 1px solid #e2e6df; background: #e9ede7; color: #788279; cursor: not-allowed; }
+.gh-auto-align-button { border: 1px solid #d7e7e2; background: #e8f2f1; color: #206267; cursor: pointer; }
+.gh-auto-align-button:hover { background: #dcebe8; }
 .gh-summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; margin-bottom: 14px; }
 .gh-summary-card { min-height: 94px; position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 14px 15px; border: 1px solid #e8e3da; border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(45,49,46,.035); }
 .gh-summary-card > span { color: #657068; font-size: 9px; font-weight: 700; letter-spacing: .75px; text-transform: uppercase; }
@@ -3363,6 +3375,12 @@
 .gh-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 2px 0; }
 .gh-form-grid > div { min-width: 0; display: grid; gap: 6px; }
 .gh-form-grid.gh-three-fields { grid-template-columns: 1fr 1fr .8fr; }
+.gh-schedule-days { min-width: 0; display: grid; gap: 6px; }
+.gh-schedule-days > span { color: #47534b; font-size: 9px; font-weight: 600; }
+.gh-schedule-days > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.gh-schedule-days button { min-width: 32px; height: 27px; padding: 0 5px; color: #637067; background: #f7f9f6; border: 1px solid #e3e8e1; border-radius: 6px; font: inherit; font-size: 8px; cursor: pointer; }
+.gh-schedule-days button.selected { color: #205e60; background: #e7f1ef; border-color: #bad4ce; font-weight: 700; }
+.gh-schedule-hint { margin: -2px 0 0; color: #758078; font-size: 8px; line-height: 1.45; }
 .gh-form-context { margin: 0 0 4px; color: #738077; font-size: 9px; }
 .gh-form-context strong { color: #3f5d49; }
 .gh-active-toggle { display: flex; align-items: center; gap: 7px; margin: 4px 0; }

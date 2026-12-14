@@ -4,6 +4,7 @@ import com.tasktide.backend.habit.Habit;
 import com.tasktide.backend.habit.HabitCompletion;
 import com.tasktide.backend.repository.HabitCompletionRepository;
 import com.tasktide.backend.repository.HabitRepository;
+import com.tasktide.backend.repository.TimetableEntryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,13 +16,15 @@ public class HabitService {
     private final HabitCompletionRepository completionRepository;
     private final CurrentUserService currentUser;
     private final AchievementService achievements;
+    private final TimetableEntryRepository timetableEntries;
 
     public HabitService(HabitRepository habitRepository, HabitCompletionRepository completionRepository, CurrentUserService currentUser,
-                        AchievementService achievements) {
+                        AchievementService achievements, TimetableEntryRepository timetableEntries) {
         this.habitRepository = habitRepository;
         this.completionRepository = completionRepository;
         this.currentUser = currentUser;
         this.achievements = achievements;
+        this.timetableEntries = timetableEntries;
     }
 
     public Habit createHabit(Habit habit) { habit.setOwner(currentUser.getUser()); return habitRepository.save(habit); }
@@ -31,8 +34,10 @@ public class HabitService {
         return habitRepository.findByIdAndOwner_Id(id, currentUser.getUserId()).orElseThrow(() -> new HabitNotFoundException(id));
     }
 
+    @Transactional
     public Habit updateHabit(Long id, Habit updates) {
         Habit habit = getHabit(id);
+        timetableEntries.deleteByHabit_IdAndOwner_IdAndGeneratedTrue(id, currentUser.getUserId());
         habit.setName(updates.getName());
         habit.setDescription(updates.getDescription());
         habit.setCategory(updates.getCategory());
@@ -47,6 +52,7 @@ public class HabitService {
     @Transactional
     public void deleteHabit(Long id) {
         Habit habit = getHabit(id);
+        timetableEntries.deleteByHabit_IdAndOwner_Id(id, currentUser.getUserId());
         completionRepository.deleteByHabit_Id(id);
         habitRepository.delete(habit);
     }

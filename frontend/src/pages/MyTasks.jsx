@@ -12,7 +12,8 @@ import {
     Trash2,
     X,
 } from 'lucide-react';
-import { createTask, deleteTask, getTasks, updateTask } from '../api/tasks';
+import { createTask, deleteTask, getTasks, linkTaskToGoal, unlinkTaskFromGoal, updateTask } from '../api/tasks';
+import { getGoals } from '../api/goals';
 
 const emptyTask = () => ({ title: '', description: '', priority: 'MEDIUM', status: 'TODO', dueDate: '', estimatedDurationMinutes: '' });
 
@@ -23,6 +24,7 @@ function formatDate(value) {
 
 function MyTasks() {
     const [tasks, setTasks] = useState([]);
+    const [goals, setGoals] = useState([]);
     const [selectedId, setSelectedId] = useState(null);
     const [mode, setMode] = useState('view');
     const [form, setForm] = useState(emptyTask);
@@ -34,6 +36,10 @@ function MyTasks() {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [formError, setFormError] = useState('');
+    const [goalSelection, setGoalSelection] = useState({ taskId: null, value: '' });
+    const [goalSaving, setGoalSaving] = useState(false);
+    const [goalLoadError, setGoalLoadError] = useState('');
+    const [goalFeedback, setGoalFeedback] = useState({ taskId: null, error: '', message: '' });
     const [dateContext] = useState(() => {
         const today = new Date();
         const weekEnd = new Date(today);
@@ -88,6 +94,18 @@ function MyTasks() {
     });
 
     const selectedTask = tasks.find((task) => task.id === selectedId) || null;
+
+    const selectedGoalId = selectedTask
+        ? goalSelection.taskId === selectedTask.id ? goalSelection.value : String(selectedTask.goalId ?? '')
+        : '';
+
+    useEffect(() => {
+        let active = true;
+        getGoals()
+            .then((data) => { if (active && Array.isArray(data)) { setGoals(data); setGoalLoadError(''); } })
+            .catch(() => { if (active) setGoalLoadError('Goals could not be loaded. Reload My Tasks and try again.'); });
+        return () => { active = false; };
+    }, []);
 
     const startCreate = () => {
         setSelectedId(null);
@@ -176,6 +194,26 @@ function MyTasks() {
         }
     };
 
+    const saveGoalAssociation = async () => {
+        if (!selectedTask) return;
+        setGoalSaving(true);
+        setGoalFeedback({ taskId: selectedTask.id, error: '', message: '' });
+        try {
+            const updated = selectedGoalId
+                ? await linkTaskToGoal(selectedTask.id, selectedGoalId)
+                : await unlinkTaskFromGoal(selectedTask.id);
+            setTasks((current) => current.map((task) => task.id === updated.id ? updated : task));
+            setGoalSelection({ taskId: updated.id, value: String(updated.goalId ?? '') });
+            setGoalFeedback({ taskId: selectedTask.id, error: '', message: selectedGoalId ? 'Task linked to the selected goal.' : 'Task unlinked from its goal.' });
+        } catch (failure) {
+            setGoalFeedback({ taskId: selectedTask.id, error: failure.message || 'Could not update this task’s goal.', message: '' });
+        } finally {
+            setGoalSaving(false);
+        }
+    };
+
+    const goalTitle = (goalId) => goals.find((goal) => String(goal.id) === String(goalId))?.title;
+
     const openCount = tasks.filter((task) => task.status !== 'COMPLETED').length;
     const completedCount = tasks.length - openCount;
 
@@ -223,6 +261,7 @@ function MyTasks() {
                                     <button type="button" className="managed-task-main" onClick={() => { setSelectedId(task.id); setMode('view'); }}>
                                         <strong>{task.title}</strong>
                                         {task.description && <span>{task.description}</span>}
+                                        {task.goalId && <span className="managed-task-goal">Goal · {goalTitle(task.goalId) || `#${task.goalId}`}</span>}
                                     </button>
                                     <span className={`priority-pill priority-${(task.priority || 'MEDIUM').toLowerCase()}`}>{(task.priority || 'MEDIUM').toLowerCase()}</span>
                                     <span className="managed-task-date">{formatDate(task.dueDate)}</span>
@@ -267,6 +306,13 @@ function MyTasks() {
                                 <div><span>Created</span><strong>{selectedTask.createdAt ? new Date(selectedTask.createdAt).toLocaleDateString() : '—'}</strong></div>
                             </div>
                             <div className="inspector-description"><span>Description</span><p>{selectedTask.description || 'No description added.'}</p></div>
+                            <section className="task-goal-association" aria-labelledby="task-goal-association-title">
+                                <label id="task-goal-association-title" htmlFor="managed-task-goal">Linked goal</label>
+                                {goalLoadError && <p className="form-error" role="alert">{goalLoadError}</p>}
+                                <div><select id="managed-task-goal" value={selectedGoalId} onChange={(event) => { setGoalSelection({ taskId: selectedTask.id, value: event.target.value }); setGoalFeedback({ taskId: selectedTask.id, error: '', message: '' }); }}><option value="">No goal</option>{goals.map((goal) => <option key={goal.id} value={goal.id}>{goal.title}</option>)}</select><button type="button" onClick={saveGoalAssociation} disabled={goalSaving || selectedGoalId === (selectedTask.goalId == null ? '' : String(selectedTask.goalId))}>{goalSaving ? 'Saving…' : 'Save link'}</button></div>
+                                {goalFeedback.taskId === selectedTask.id && goalFeedback.error && <p className="form-error" role="alert">{goalFeedback.error}</p>}
+                                {goalFeedback.taskId === selectedTask.id && goalFeedback.message && <p className="task-goal-success" role="status">{goalFeedback.message}</p>}
+                            </section>
                             <div className="inspector-actions"><button type="button" className="tasks-cancel-button" onClick={() => startEdit(selectedTask)}><Pencil size={15} /> Edit</button><button type="button" className="delete-task-button" onClick={removeTask}><Trash2 size={15} /> Delete</button></div>
                         </>
                     ) : (

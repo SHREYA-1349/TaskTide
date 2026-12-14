@@ -28,13 +28,17 @@ public final class TimetableDtos {
 
     public record TimeChangeRequest(@NotNull LocalTime startTime, @NotNull LocalTime endTime) { }
 
-    public record EntryResponse(Long id, Long taskId, String title, LocalDate scheduleDate,
+    public record EntryResponse(Long id, Long taskId, Long goalId, Long habitId, String goalTitle,
+                                String title, LocalDate scheduleDate,
                                 LocalTime startTime, LocalTime endTime, String entryType, boolean locked) { }
 
     public record UnscheduledTask(Long taskId, String title, Integer estimatedDurationMinutes,
                                   String reason) { }
 
+    public record UnscheduledHabit(Long habitId, String title, String reason) { }
+
     public record DayResponse(LocalDate date, SettingsResponse settings,
                               List<EntryResponse> entries, List<UnscheduledTask> unscheduledTasks,
+                              List<UnscheduledHabit> unscheduledHabits,
                               int scheduledFocusMinutes) { }
 }

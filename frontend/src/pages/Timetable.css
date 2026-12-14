@@ -50,6 +50,7 @@
 .tt-schedule-entry > div span { color: #5f6963; font-size: 11px; }
 .tt-entry-break > div { background: #f2f5ef; border-left-color: #8aa88d; }
 .tt-entry-fixed > div { background: #f2edf7; border-left-color: #9b86b3; }
+.tt-entry-habit > div { background: #eaf3ee; border-left-color: #5f9475; }
 .tt-remove-commitment { display: grid; width: 31px; height: 31px; align-self: center; place-items: center; color: #79648c; background: #fff; border: 1px solid #e6dfee; border-radius: 7px; cursor: pointer; }
 .tt-remove-commitment:hover { color: #8c3328; background: #fff2ef; border-color: #f3d1ca; }
 .tt-entry-actions { display: flex; align-items: center; gap: 5px; }
@@ -70,6 +71,7 @@
 .tt-commitment-success { margin: 12px 0 0; color: #3d6842; font-size: 12px; line-height: 1.5; }
 .tt-unscheduled { margin-top: 15px; padding-top: 14px; border-top: 1px solid #edf0eb; }
 .tt-unscheduled h3 { margin: 0 0 8px; color: #8a4e38; font-size: 13px; }
+.tt-unscheduled-habits h3 { color: #527b5b; }
 .tt-unscheduled ul { display: flex; flex-direction: column; gap: 9px; margin: 0; padding: 0; list-style: none; }
 .tt-unscheduled li { display: flex; flex-direction: column; gap: 3px; font-size: 11px; }
 .tt-unscheduled li strong { color: #3b413c; font-weight: 600; }
