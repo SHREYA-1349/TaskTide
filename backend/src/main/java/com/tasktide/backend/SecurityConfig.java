@@ -2,8 +2,10 @@
 package com.tasktide.backend;
 
 import com.tasktide.backend.service.AppUserDetailsService;
+
 import java.util.Arrays;
 import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -59,7 +61,9 @@ public class SecurityConfig {
 
     @Bean
     CookieCsrfTokenRepository csrfTokenRepository() {
-        return CookieCsrfTokenRepository.withHttpOnlyFalse();
+        CookieCsrfTokenRepository repo = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        repo.setCookieCustomizer(c -> c.sameSite("None").secure(true));
+        return repo;
     }
 
     @Bean
@@ -69,7 +73,7 @@ public class SecurityConfig {
 
         CorsConfiguration cors = new CorsConfiguration();
 
-        cors.setAllowedOrigins(
+        cors.setAllowedOriginPatterns(
                 Arrays.stream(allowedOrigins.split(","))
                         .map(String::trim)
                         .filter(origin -> !origin.isEmpty())
@@ -146,3 +150,5 @@ public class SecurityConfig {
         return http.build();
     }
 }
+
+
