@@ -101,6 +101,24 @@ class TimetableServiceTests {
     }
 
     @Test
+    void doesNotWrapAnOversizedTaskPastMidnight() {
+        settings.setWorkdayStart(LocalTime.of(20, 0));
+        settings.setWorkdayEnd(LocalTime.of(23, 0));
+        settings.setDailyFocusLimitMinutes(420);
+        Task task = new Task();
+        task.setId(42L);
+        task.setTitle("Long task");
+        task.setStatus("TODO");
+        task.setEstimatedDurationMinutes(300);
+        when(tasks.findByOwner_Id(OWNER_ID)).thenReturn(List.of(task));
+
+        var result = timetableService.generate(MONDAY);
+
+        assertTrue(result.entries().isEmpty());
+        assertEquals(42L, result.unscheduledTasks().getFirst().taskId());
+    }
+
+    @Test
     void explainsHabitThatConflictsWithAFixedCommitment() {
         TimetableEntry fixed = new TimetableEntry();
         fixed.setScheduleDate(MONDAY);

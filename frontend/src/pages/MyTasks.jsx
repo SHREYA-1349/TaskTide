@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { createTask, deleteTask, getTasks, linkTaskToGoal, unlinkTaskFromGoal, updateTask } from '../api/tasks';
 import { getGoals } from '../api/goals';
+import useLocalToday from '../hooks/useLocalToday';
 
 const emptyTask = () => ({ title: '', description: '', priority: 'MEDIUM', status: 'TODO', dueDate: '', estimatedDurationMinutes: '' });
 
@@ -40,15 +41,11 @@ function MyTasks() {
     const [goalSaving, setGoalSaving] = useState(false);
     const [goalLoadError, setGoalLoadError] = useState('');
     const [goalFeedback, setGoalFeedback] = useState({ taskId: null, error: '', message: '' });
-    const [dateContext] = useState(() => {
-        const today = new Date();
-        const weekEnd = new Date(today);
-        weekEnd.setDate(weekEnd.getDate() + (7 - (weekEnd.getDay() || 7)));
-        return {
-            todayKey: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`,
-            weekEndKey: `${weekEnd.getFullYear()}-${String(weekEnd.getMonth() + 1).padStart(2, '0')}-${String(weekEnd.getDate()).padStart(2, '0')}`,
-        };
-    });
+    const today = useLocalToday();
+    const weekEnd = new Date(today);
+    weekEnd.setDate(weekEnd.getDate() + (7 - (weekEnd.getDay() || 7)));
+    const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const weekEndKey = `${weekEnd.getFullYear()}-${String(weekEnd.getMonth() + 1).padStart(2, '0')}-${String(weekEnd.getDate()).padStart(2, '0')}`;
 
     const loadTasks = useCallback(async ({ refresh = false } = {}) => {
         if (refresh) setLoading(true);
@@ -70,7 +67,6 @@ function MyTasks() {
         return () => window.clearTimeout(request);
     }, [loadTasks]);
 
-    const { todayKey, weekEndKey } = dateContext;
 
     const orderedTasks = useMemo(() => [...tasks].sort((a, b) => {
         if (!a.dueDate && !b.dueDate) return (b.id || 0) - (a.id || 0);

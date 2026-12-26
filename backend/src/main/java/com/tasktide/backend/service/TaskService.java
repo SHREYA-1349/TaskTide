@@ -99,6 +99,7 @@ public class TaskService {
         return saved;
     }
 
+    @Transactional
     public void deleteTask(Long id) {
         Long ownerId = currentUser.getUserId();
         if (!taskRepository.existsByIdAndOwner_Id(id, ownerId)) {
