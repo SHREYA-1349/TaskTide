@@ -13,6 +13,7 @@ function Timetable() {
     const location = useLocation();
     const navigate = useNavigate();
     const handledAutoGenerateKey = useRef(null);
+    const loadVersion = useRef({ value: 0 });
     const [tasks, setTasks] = useState([]);
     const [date, setDate] = useState(() => localDateKey(new Date()));
     const [loading, setLoading] = useState(true);
@@ -33,10 +34,12 @@ function Timetable() {
     const [moveMessage, setMoveMessage] = useState('');
 
     const loadTasks = useCallback(async () => {
+        const version = ++loadVersion.current.value;
         setLoading(true);
         setError('');
         try {
             const [taskResult, dayResult, settingsResult] = await Promise.all([getTasks(), getTimetable(date), getTimetableSettings()]);
+            if (version !== loadVersion.current.value) return;
             if (!Array.isArray(taskResult)) throw new Error('The task service returned an unexpected response.');
             setTasks(taskResult);
             setSchedule(dayResult);
@@ -47,15 +50,19 @@ function Timetable() {
                 breakMinutes: settingsResult.breakMinutes,
             });
         } catch (failure) {
-            setError(failure.message || 'Could not load your timetable.');
+            if (version === loadVersion.current.value) setError(failure.message || 'Could not load your timetable.');
         } finally {
-            setLoading(false);
+            if (version === loadVersion.current.value) setLoading(false);
         }
     }, [date]);
 
     useEffect(() => {
+        const version = loadVersion.current;
         const request = window.setTimeout(() => { void loadTasks(); }, 0);
-        return () => window.clearTimeout(request);
+        return () => {
+            window.clearTimeout(request);
+            version.value++;
+        };
     }, [loadTasks]);
 
     const generate = useCallback(async () => {

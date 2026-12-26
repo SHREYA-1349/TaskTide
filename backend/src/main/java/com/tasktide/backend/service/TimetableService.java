@@ -234,6 +234,7 @@ public class TimetableService {
                                 TimetableSettings settings, int focusMinutes) {
         LocalTime cursor = start;
         boolean scheduledInSegment = false;
+        if (!start.isBefore(end)) return focusMinutes;
         for (Task task : candidates) {
             if (scheduledIds.contains(task.getId())
                     || unscheduled.stream().anyMatch(item -> item.taskId().equals(task.getId()))) continue;
@@ -242,11 +243,12 @@ public class TimetableService {
                 unscheduled.add(new TimetableDtos.UnscheduledTask(task.getId(), task.getTitle(), duration, "Daily focus limit reached."));
                 continue;
             }
+            long remainingMinutes = Duration.between(cursor, end).toMinutes();
+            if (duration > remainingMinutes) continue;
             LocalTime taskStart = cursor;
-            LocalTime breakEnd = cursor;
-            if (scheduledInSegment && settings.getBreakMinutes() > 0) {
-                breakEnd = cursor.plusMinutes(settings.getBreakMinutes());
-                if (!breakEnd.plusMinutes(duration).isAfter(end)) taskStart = breakEnd;
+            if (scheduledInSegment && settings.getBreakMinutes() > 0
+                    && (long) settings.getBreakMinutes() + duration <= remainingMinutes) {
+                taskStart = cursor.plusMinutes(settings.getBreakMinutes());
             }
             LocalTime taskEnd = taskStart.plusMinutes(duration);
             if (taskEnd.isAfter(end)) continue;

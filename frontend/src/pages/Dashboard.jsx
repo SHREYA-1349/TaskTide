@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { createTask, getTasks } from '../api/tasks';
+import useLocalToday from '../hooks/useLocalToday';
 import {
     AlertCircle,
     ArrowUpRight,
@@ -56,13 +57,9 @@ function Dashboard() {
     const [saving, setSaving] = useState(false);
     const [loadError, setLoadError] = useState('');
     const [formError, setFormError] = useState('');
-    const [dateContext] = useState(() => {
-        const now = new Date();
-        return {
-            today: localDateString(now),
-            greeting: new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(now),
-        };
-    });
+    const currentDay = useLocalToday();
+    const today = localDateString(currentDay);
+    const greeting = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(currentDay);
     const titleInputRef = useRef(null);
     const location = useLocation();
     const searchQuery = (new URLSearchParams(location.search).get('q') || '').trim().toLocaleLowerCase();
@@ -100,7 +97,6 @@ function Dashboard() {
     const openTasks = useMemo(() => tasks.filter((task) => task.status !== 'COMPLETED'), [tasks]);
     const completedCount = tasks.length - openTasks.length;
     const completionRate = tasks.length ? Math.round((completedCount / tasks.length) * 100) : 0;
-    const { today, greeting } = dateContext;
     const overdueTasks = openTasks.filter((task) => task.dueDate && task.dueDate < today);
     const dueTodayTasks = openTasks.filter((task) => task.dueDate === today);
     const highPriorityTasks = openTasks.filter((task) => task.priority === 'HIGH');

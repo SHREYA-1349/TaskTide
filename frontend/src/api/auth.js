@@ -1,9 +1,17 @@
+
 import { apiRequest, clearCsrfToken, getCsrfToken } from './http';
 
-const API_URL = `${import.meta.env.VITE_API_URL || 'http://localhost:8080'}/api/auth`;
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '');
+const API_URL = `${API_ORIGIN}/api/auth`;
 
-export function prepareSession() { return getCsrfToken(); }
-export function getCurrentUser() { return apiRequest(`${API_URL}/me`); }
+export function prepareSession() {
+    return getCsrfToken();
+}
+
+export function getCurrentUser() {
+    return apiRequest(`${API_URL}/me`);
+}
+
 export function updateCurrentUserProfile(profile) {
     return apiRequest(`${API_URL}/me/profile`, {
         method: 'PUT',
@@ -11,6 +19,7 @@ export function updateCurrentUserProfile(profile) {
         body: JSON.stringify(profile),
     });
 }
+
 export function changeCurrentUserPassword(passwordChange) {
     return apiRequest(`${API_URL}/me/password`, {
         method: 'PUT',
@@ -37,7 +46,9 @@ export function registerAccount(account) {
 
 export async function signOut() {
     try {
-        return await apiRequest(`${API_URL}/logout`, { method: 'POST' });
+        return await apiRequest(`${API_URL}/logout`, {
+            method: 'POST',
+        });
     } finally {
         clearCsrfToken();
     }
